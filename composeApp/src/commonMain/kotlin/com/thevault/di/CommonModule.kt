@@ -66,7 +66,7 @@ val commonModule =
         viewModel { StatsViewModel(get()) }
         viewModel { AddViewModel(get(), get(), get(), get(), get()) }
         viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
-        viewModel { ItemDetailViewModel(get(), get(), get()) }
+        viewModel { ItemDetailViewModel(get(), get(), get(), get(), get()) }
         viewModel { ItemEditViewModel(get(), get(), get(), get()) }
         viewModel { GameDetailViewModel(get(), get(), get(), get(), get(), get(), get()) }
         viewModel { AddItemViewModel(get(), get(), get()) }

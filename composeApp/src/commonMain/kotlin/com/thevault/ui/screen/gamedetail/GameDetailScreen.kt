@@ -37,6 +37,7 @@ import com.thevault.ui.component.MenuEntry
 import com.thevault.ui.component.Panel
 import com.thevault.ui.component.StatusDialog
 import com.thevault.ui.component.VaultButton
+import com.thevault.ui.component.chartReference
 import com.thevault.ui.component.label
 import com.thevault.ui.component.needsDetails
 import com.thevault.ui.component.photoMenuEntries
@@ -102,7 +103,14 @@ fun GameDetailScreen(
             game.details,
             CopyPurchase(game.purchasePrice, game.acquiredAt, state.value, state.valueSource == ValueSource.UsIndicative),
         )
-        MarketSection(state.quotes, state.grade, state.history, viewModel::onGradeSelected, state.usPrice)
+        MarketSection(
+            state.quotes,
+            state.grade,
+            state.history,
+            viewModel::onGradeSelected,
+            state.usPrice,
+            chartReference(game.status, game.details, game.purchasePrice, state.grade),
+        )
         BacklogPanel(game)
         NotesPanel(game.notes)
         val wish = game.status == ItemStatus.WISHLIST
