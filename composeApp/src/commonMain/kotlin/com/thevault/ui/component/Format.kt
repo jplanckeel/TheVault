@@ -59,7 +59,7 @@ fun formatEuroOrDash(
 /** Formats a signed amount with an explicit `+` for positive values. */
 fun formatSignedEuro(amount: Double): String = if (amount > 0) "+${formatEuro(amount)}" else formatEuro(amount)
 
-private val frenchMonths =
+internal val frenchMonths =
     listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
 
 /** French date, e.g. "24 mars 2021". */
