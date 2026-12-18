@@ -5,10 +5,12 @@ package com.thevault.ui.theme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.Font
 import thevault.composeapp.generated.resources.Res
@@ -135,3 +137,23 @@ private fun style(
     letterSpacing = tracking,
     fontFeatureSettings = if (tabular) "tnum" else null,
 )
+
+/** Largest system font scale honoured by text in fixed-size chrome (tab bar, badges, chart axes). */
+const val CHROME_MAX_FONT_SCALE = 1.3f
+
+/**
+ * This style, following the system font size only up to [maxScale]: for labels inside chrome whose
+ * size is fixed, where larger text would be clipped. Body text must keep the full system scale.
+ *
+ * @param maxScale Largest font scale applied.
+ */
+@Composable
+fun TextStyle.cappedScale(maxScale: Float = CHROME_MAX_FONT_SCALE): TextStyle {
+    val fontScale = LocalDensity.current.fontScale
+    if (fontScale <= maxScale) return this
+    val factor = maxScale / fontScale
+    return copy(
+        fontSize = if (fontSize.isSpecified) fontSize * factor else fontSize,
+        lineHeight = if (lineHeight.isSpecified) lineHeight * factor else lineHeight,
+    )
+}

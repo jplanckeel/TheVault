@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.thevault.ui.component.FaceButton
 import com.thevault.ui.theme.Vault
 import com.thevault.ui.theme.VaultRadius
+import com.thevault.ui.theme.cappedScale
 import com.thevault.ui.theme.floatShadow
 
 /** Space the floating tab bar takes at the bottom of a scrolling screen. */
@@ -86,14 +87,23 @@ private fun TabItem(
     val color = if (selected) c.ink else c.inkMuted
     Column(
         Modifier
-            .width(64.dp)
+            .widthIn(min = 64.dp)
             .semantics { this.selected = selected }
             .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onTabSelected(tab) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
-        Text(tab.label, style = Vault.type.small.copy(fontSize = 10.sp, lineHeight = 12.sp), color = color, maxLines = 1)
+        Text(
+            tab.label,
+            style =
+                Vault.type.small
+                    .copy(fontSize = 11.sp, lineHeight = 14.sp)
+                    .cappedScale(),
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+        )
         Box(Modifier.size(4.dp).clip(VaultRadius.pill).background(if (selected) c.indigo else Color.Transparent))
     }
 }

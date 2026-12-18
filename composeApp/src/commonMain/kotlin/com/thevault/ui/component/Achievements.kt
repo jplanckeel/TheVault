@@ -26,8 +26,41 @@ import androidx.compose.ui.unit.sp
 import com.thevault.ui.theme.OverlayColors
 import com.thevault.ui.theme.Vault
 import com.thevault.ui.theme.VaultRadius
+import com.thevault.ui.theme.cappedScale
 import com.thevault.ui.theme.faceShadow
 import com.thevault.ui.theme.floatShadow
+
+/** Indigo « NIV. 12 » badge, 52 dp: its text follows the system font size only up to the chrome cap. */
+@Composable
+private fun LevelBadge(level: Int) {
+    val c = Vault.colors
+    Column(
+        Modifier
+            .size(52.dp)
+            .faceShadow(VaultRadius.badge)
+            .clip(VaultRadius.badge)
+            .background(c.indigo),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            "NIV.",
+            style =
+                Vault.type.engrave
+                    .copy(letterSpacing = 1.2.sp)
+                    .cappedScale(),
+            color = c.onIndigo.copy(alpha = 0.8f),
+        )
+        Text(
+            "$level",
+            style =
+                Vault.type.displayM
+                    .copy(fontSize = 20.sp, lineHeight = 22.sp)
+                    .cappedScale(),
+            color = c.onIndigo,
+        )
+    }
+}
 
 /**
  * Level card content: « NIV. 12 » badge, title, XP and a 10-segment meter.
@@ -47,22 +80,7 @@ fun LevelMeter(
     val c = Vault.colors
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(
-                Modifier
-                    .size(52.dp)
-                    .faceShadow(VaultRadius.badge)
-                    .clip(VaultRadius.badge)
-                    .background(c.indigo),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    "NIV.",
-                    style = Vault.type.engrave.copy(fontSize = 8.sp, letterSpacing = 1.2.sp),
-                    color = c.onIndigo.copy(alpha = 0.8f),
-                )
-                Text("$level", style = Vault.type.displayM.copy(fontSize = 20.sp, lineHeight = 22.sp), color = c.onIndigo)
-            }
+            LevelBadge(level)
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(title, style = Vault.type.displayM.copy(fontSize = 17.sp), color = c.ink)
                 Text("${formatCount(xp)} / ${formatCount(xpNext)} XP", style = Vault.type.monoTag, color = c.inkFaint)
@@ -169,12 +187,12 @@ fun AchievementToast(
             Icon(
                 Icons.Default.EmojiEvents,
                 contentDescription = null,
-                tint = androidx.compose.ui.graphics.Color.White,
+                tint = Vault.colors.onIndigo,
                 modifier = Modifier.size(20.dp),
             )
         }
         Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("SUCCÈS DÉBLOQUÉ", style = Vault.type.engrave.copy(fontSize = 9.sp, letterSpacing = 1.4.sp), color = OverlayColors.PipOn)
+            Text("SUCCÈS DÉBLOQUÉ", style = Vault.type.engrave.copy(letterSpacing = 1.4.sp), color = OverlayColors.PipOn)
             Text(
                 title,
                 style = Vault.type.label.copy(fontSize = 14.sp),

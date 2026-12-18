@@ -117,21 +117,27 @@ export default function AdminDataPage() {
                   <tr
                     key={item.id}
                     onClick={() => setSelectedId(item.id)}
-                    onKeyDown={(e) => e.key === 'Enter' && setSelectedId(item.id)}
-                    tabIndex={0}
-                    className="cursor-pointer border-b border-line/15 last:border-0 hover:bg-well/40 focus:outline-none focus:bg-well/60"
+                    className="cursor-pointer border-b border-line/15 last:border-0 hover:bg-well/40 focus-within:bg-well/60"
                   >
                     <td className="px-4 py-2.5">
-                      <div className="flex items-center gap-3 min-w-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setSelectedId(item.id)
+                        }}
+                        aria-label={`Corriger ${item.title}${item.admin_edited ? ' (corrigé par un admin)' : ''}`}
+                        className="flex items-center gap-3 min-w-0 text-left rounded-md focus-ring"
+                      >
                         <ItemThumb item={item} />
-                        <div className="min-w-0">
-                          <p className="font-semibold text-ink truncate max-w-[320px]">
+                        <span className="min-w-0 block">
+                          <span className="font-semibold text-ink truncate max-w-[320px] block">
                             {item.title}
                             {item.admin_edited && <MaterialIcon name="lock" size={14} className="ml-1 text-indigo-ink" />}
-                          </p>
-                          <p className="text-xs text-ink-muted font-mono truncate max-w-[320px]">{item.external_id}</p>
-                        </div>
-                      </div>
+                          </span>
+                          <span className="text-xs text-ink-muted font-mono truncate max-w-[320px] block">{item.external_id}</span>
+                        </span>
+                      </button>
                     </td>
                     <td className="px-4 py-2.5 text-ink-muted">{TYPE_LABEL[item.type]}</td>
                     <td className="px-4 py-2.5 text-ink">{item.platform || <span className="text-ink">—</span>}</td>

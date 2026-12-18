@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -30,6 +32,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thevault.ui.theme.Vault
+import com.thevault.ui.theme.cappedScale
 import kotlinx.datetime.LocalDate
 import kotlin.math.roundToInt
 
@@ -55,35 +58,73 @@ fun PriceChart(
     val measurer = rememberTextMeasurer()
     val c = Vault.colors
     val palette = ChartPalette(c.line, c.inkFaint, c.inkMuted, c.indigoInk, c.indigoSoft, c.panel)
-    val axisStyle = Vault.type.monoTag.copy(fontSize = 10.sp, color = c.inkFaint)
-    val refStyle = Vault.type.small.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = c.inkMuted)
+    val axisStyle =
+        Vault.type.monoTag
+            .copy(color = c.inkFaint)
+            .cappedScale()
+    val refStyle =
+        Vault.type.small
+            .copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = c.inkMuted)
+            .cappedScale()
+    val gutters = rememberGutters(model, measurer, axisStyle)
     val n = model.points.size
-    val tap =
-        Modifier.pointerInput(model) {
-            val left = LEFT_DP.dp.toPx()
-            val right = size.width - RIGHT_DP.dp.toPx()
-            detectTapGestures { onSelect(nearestIndex(it.x, left, right, n)) }
-        }
-    val drag =
-        Modifier.pointerInput(model) {
-            val left = LEFT_DP.dp.toPx()
-            val right = size.width - RIGHT_DP.dp.toPx()
-            detectHorizontalDragGestures { change, _ -> onSelect(nearestIndex(change.position.x, left, right, n)) }
-        }
     Canvas(
         modifier
             .fillMaxWidth()
             .height(190.dp)
             .semantics { contentDescription = chartDescription(model) }
-            .then(tap)
-            .then(drag),
+            .chartGestures(model, gutters, onSelect),
     ) {
-        val frame = ChartFrame(LEFT_DP.dp.toPx(), size.width - RIGHT_DP.dp.toPx(), 10.dp.toPx(), size.height - 24.dp.toPx(), model)
+        val frame = ChartFrame(gutters.left, size.width - gutters.right, 10.dp.toPx(), size.height - gutters.bottom, model)
         drawGrid(frame, model, measurer, axisStyle, palette)
         reference?.let { drawReference(frame, it, measurer, refStyle, palette) }
         drawSeries(frame, model, palette)
         drawSelection(frame, model, selected.coerceIn(0, n - 1), palette)
         drawDays(frame, model, measurer, axisStyle)
+    }
+}
+
+/** Tapping or dragging across the plot selects the nearest day. */
+private fun Modifier.chartGestures(
+    model: PriceChartModel,
+    gutters: Gutters,
+    onSelect: (Int) -> Unit,
+): Modifier {
+    val n = model.points.size
+    return pointerInput(model, gutters) {
+        detectTapGestures { onSelect(nearestIndex(it.x, gutters.left, size.width - gutters.right, n)) }
+    }.pointerInput(model, gutters) {
+        detectHorizontalDragGestures { change, _ ->
+            onSelect(nearestIndex(change.position.x, gutters.left, size.width - gutters.right, n))
+        }
+    }
+}
+
+/** Plot margins in pixels: at least the design ones, wider when the axis labels need it. */
+private data class Gutters(
+    val left: Float,
+    val right: Float,
+    val bottom: Float,
+)
+
+/** Measures the value and day labels once per model and style, so large text is never cut. */
+@Composable
+private fun rememberGutters(
+    model: PriceChartModel,
+    measurer: TextMeasurer,
+    style: TextStyle,
+): Gutters {
+    val density = LocalDensity.current
+    return remember(model, style, density) {
+        with(density) {
+            val widest = model.ticks.maxOfOrNull { measurer.measure(it.roundToInt().toString(), style).size.width } ?: 0
+            val labelHeight = measurer.measure("0", style).size.height
+            Gutters(
+                left = maxOf(LEFT_DP.dp.toPx(), widest + AXIS_GAP_DP.dp.toPx()),
+                right = RIGHT_DP.dp.toPx(),
+                bottom = maxOf(BOTTOM_DP.dp.toPx(), labelHeight + DAY_OFFSET_DP.dp.toPx()),
+            )
+        }
     }
 }
 
@@ -213,5 +254,12 @@ private fun chartDescription(model: PriceChartModel): String =
 
 private const val LEFT_DP = 40
 private const val RIGHT_DP = 6
+private const val BOTTOM_DP = 24
+
+/** Space between a value label and the plot (the label is drawn 6 dp left of it). */
+private const val AXIS_GAP_DP = 8
+
+/** Space below the plot for a day label (drawn 8 dp under it) plus 2 dp of air. */
+private const val DAY_OFFSET_DP = 10
 private const val X_LABELS = 3
 private const val LONG_SPAN_DAYS = 60

@@ -1,10 +1,13 @@
 package com.thevault.ui.screen.profile
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -59,10 +62,11 @@ fun ProfileScreen(
         }
         item { Panel(Modifier.fillMaxWidth()) { LevelMeter(s.level.level, s.level.title, s.level.xpInLevel, s.level.xpForNext) } }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile(formatCount(s.items.toLong()), "Objets", Modifier.weight(1f))
-                StatTile("${s.unlocked}", "Succès", Modifier.weight(1f))
-                StatTile("${s.platforms}", "Plateformes", Modifier.weight(1f))
+            // Same height for the three tiles, even when a long label shrinks at large font sizes.
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile(formatCount(s.items.toLong()), "Objets", Modifier.weight(1f).fillMaxHeight())
+                StatTile("${s.unlocked}", "Succès", Modifier.weight(1f).fillMaxHeight())
+                StatTile("${s.platforms}", "Plateformes", Modifier.weight(1f).fillMaxHeight())
             }
         }
         item { StatsLink("Voir mes statistiques", Icons.AutoMirrored.Filled.TrendingUp, onStats) }

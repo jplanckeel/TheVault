@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { AdminItem, Item } from '../../types'
 import { Button, Input, Select, useToast } from '../ui'
 import { api } from '../../api'
@@ -21,6 +21,7 @@ interface Props {
  */
 export default function ItemForm({ item, onSaved }: Props) {
   const toast = useToast()
+  const summaryId = useId()
   const [draft, setDraft] = useState<ItemDraft>(() => draftOf(item))
   const [saving, setSaving] = useState(false)
   const patch = diffPatch(item, draft)
@@ -78,15 +79,14 @@ export default function ItemForm({ item, onSaved }: Props) {
       </div>
       {text('genres', 'Genres', 'Action, Aventure…')}
       {text('cover_url', 'URL de la jaquette', 'https://…')}
-      <label className="block">
-        <span className="tv-engrave text-ink-muted mb-2 block">Résumé</span>
-        <textarea
-          rows={4}
-          value={draft.summary}
-          onChange={(e) => set('summary', e.target.value)}
-          className="w-full rounded-md bg-well border border-line/30 px-3 py-2 text-sm text-ink placeholder:text-ink-muted/60 focus:outline-none focus:border-indigo"
-        />
-      </label>
+      <div>
+        <label htmlFor={summaryId} className="tv-engrave tv-label">
+          Résumé
+        </label>
+        <div className="tv-field tv-field-area">
+          <textarea id={summaryId} rows={4} value={draft.summary} onChange={(e) => set('summary', e.target.value)} />
+        </div>
+      </div>
       <div className="flex items-center justify-between gap-3 pt-2">
         <p className="text-xs text-ink-muted">
           {dirty ? `${Object.keys(patch).length} champ(s) modifié(s)` : 'Aucune modification'}
