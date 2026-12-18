@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
 import type { IGDBSearchResult } from '../api'
 import type { Item } from '../types'
-import { Button, Chip, EmptyState, FilterChip, GameCover, Input, ListRow, PageHeader, PlatformBadge, Skeleton, SourceBadge, useToast } from '../components/ui'
+import { Button, Chip, Dialog, EmptyState, FilterChip, GameCover, Input, ListRow, PageHeader, PlatformBadge, Skeleton, SourceBadge, useToast } from '../components/ui'
 import CsvImportModal from '../components/CsvImportModal'
 import { shortPlatform } from '../lib/platforms'
 
@@ -188,12 +188,6 @@ function AddSheet({ candidate, onClose, onAdd }: SheetProps) {
   const [platform, setPlatform] = useState(candidate.platforms[0] ?? '')
   const [busy, setBusy] = useState<Status | null>(null)
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   async function submit(status: Status) {
     setBusy(status)
     try {
@@ -206,44 +200,48 @@ function AddSheet({ candidate, onClose, onAdd }: SheetProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-scrim p-0 md:p-6" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="add-sheet-title" className="tv-sheet tv-enter max-w-lg rounded-b-none md:rounded-b-xl" onClick={(e) => e.stopPropagation()}>
-        <span className="tv-sheet-grip md:hidden" aria-hidden="true" />
-        <div className="flex gap-4 items-center">
-          <div className="w-20 shrink-0">
-            <GameCover title={candidate.title} platform={platform} src={candidate.cover} />
-          </div>
-          <div className="flex flex-col gap-2 min-w-0">
-            <h2 id="add-sheet-title" className="font-display text-[20px] font-extrabold tracking-tight leading-tight">
-              {candidate.title}
-            </h2>
-            {platform && <PlatformBadge platform={platform} short={false} />}
-            {candidate.year && <span className="tv-serial">{candidate.year}</span>}
-          </div>
+    <Dialog
+      onClose={onClose}
+      labelledBy="add-sheet-title"
+      placement="sheet"
+      dismissible={busy === null}
+      className="tv-sheet max-w-lg rounded-b-none md:rounded-b-xl"
+    >
+      <span className="tv-sheet-grip md:hidden" aria-hidden="true" />
+      <div className="flex gap-4 items-center">
+        <div className="w-20 shrink-0">
+          <GameCover title={candidate.title} platform={platform} src={candidate.cover} />
         </div>
-        {candidate.platforms.length > 1 && (
-          <div>
-            <p className="tv-engrave mb-2">Plateforme</p>
-            <div className="flex flex-wrap gap-2">
-              {candidate.platforms.map((p) => (
-                <FilterChip key={p} label={shortPlatform(p)} platform={p} selected={platform === p} onClick={() => setPlatform(p)} />
-              ))}
-            </div>
-          </div>
-        )}
-        <p className="text-[13px] text-ink-muted">L'état, le prix payé et les détails de ton exemplaire se renseignent dans l'application mobile.</p>
-        <div className="flex gap-3">
-          <Button variant="secondary" size="lg" leftIcon="favorite" className="flex-1" disabled={busy !== null || !platform} onClick={() => submit('wishlist')}>
-            {busy === 'wishlist' ? '…' : 'Envie'}
-          </Button>
-          <Button size="lg" leftIcon="inventory_2" className="flex-[1.6]" disabled={busy !== null || !platform} onClick={() => submit('owned')}>
-            {busy === 'owned' ? 'Ajout…' : 'Ajouter'}
-          </Button>
+        <div className="flex flex-col gap-2 min-w-0">
+          <h2 id="add-sheet-title" className="font-display text-[20px] font-extrabold tracking-tight leading-tight">
+            {candidate.title}
+          </h2>
+          {platform && <PlatformBadge platform={platform} short={false} />}
+          {candidate.year && <span className="tv-serial">{candidate.year}</span>}
         </div>
-        <button type="button" className="tv-link self-center" onClick={onClose}>
-          Annuler
-        </button>
       </div>
-    </div>
+      {candidate.platforms.length > 1 && (
+        <div>
+          <p className="tv-engrave mb-2">Plateforme</p>
+          <div className="flex flex-wrap gap-2">
+            {candidate.platforms.map((p) => (
+              <FilterChip key={p} label={shortPlatform(p)} platform={p} selected={platform === p} onClick={() => setPlatform(p)} />
+            ))}
+          </div>
+        </div>
+      )}
+      <p className="text-[13px] text-ink-muted">L'état, le prix payé et les détails de ton exemplaire se renseignent dans l'application mobile.</p>
+      <div className="flex gap-3">
+        <Button variant="secondary" size="lg" leftIcon="favorite" className="flex-1" disabled={busy !== null || !platform} onClick={() => submit('wishlist')}>
+          {busy === 'wishlist' ? '…' : 'Envie'}
+        </Button>
+        <Button size="lg" leftIcon="inventory_2" className="flex-[1.6]" data-autofocus disabled={busy !== null || !platform} onClick={() => submit('owned')}>
+          {busy === 'owned' ? 'Ajout…' : 'Ajouter'}
+        </Button>
+      </div>
+      <button type="button" className="tv-link self-center" onClick={onClose} disabled={busy !== null}>
+        Annuler
+      </button>
+    </Dialog>
   )
 }
