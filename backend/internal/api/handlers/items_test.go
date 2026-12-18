@@ -252,3 +252,4 @@ func TestLookupItems(t *testing.T) {
 }
 
 func (m *mockItemStore) MarkIGDBChecked(_ context.Context, _ string) error { return nil }
+func (m *mockItemStore) MarkEbayChecked(_ context.Context, _ string) error { return nil }

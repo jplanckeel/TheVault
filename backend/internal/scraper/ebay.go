@@ -128,6 +128,10 @@ func (r *ebayRunner) run(jobID, triggeredBy string, itemIDs ...string) {
 	var itemErrors []string
 	for _, item := range items {
 		snaps, err := r.scrapeItem(ctx, token, markets, item)
+		// Tried, found or not: the item goes to the back of the queue (see ListForPricing).
+		if markErr := r.items.MarkEbayChecked(ctx, item.ID); markErr != nil {
+			itemErrors = append(itemErrors, fmt.Sprintf("%s mark: %v", item.ID, markErr))
+		}
 		if err != nil {
 			itemErrors = append(itemErrors, fmt.Sprintf("%s: %v", item.ID, err))
 		} else {
