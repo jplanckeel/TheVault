@@ -1,10 +1,15 @@
 package com.thevault.ui.component
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
@@ -13,8 +18,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.thevault.domain.model.ItemStatus
 import com.thevault.ui.theme.Vault
@@ -83,15 +92,9 @@ fun StatusDialog(
         onDismissRequest = onDismiss,
         title = { Text("Statut de l'objet", style = Vault.type.displayM) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 ItemStatus.entries.forEach { status ->
-                    Row(
-                        Modifier.fillMaxWidth().clickableNoRipple { onSelect(status) }.padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(status.label, style = Vault.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
-                        if (status == current) Icon(Icons.Default.Check, contentDescription = "Actuel", tint = c.indigoInk)
-                    }
+                    StatusOption(status.label, selected = status == current) { onSelect(status) }
                 }
             }
         },
@@ -100,6 +103,31 @@ fun StatusDialog(
         titleContentColor = c.ink,
         shape = VaultRadius.lg,
     )
+}
+
+/** One radio row of [StatusDialog]: 48 dp high, tinted and checked when it is the current status. */
+@Composable
+private fun StatusOption(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val c = Vault.colors
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .pressable(interaction, pressedScale = 0.98f)
+            .clip(VaultRadius.sm)
+            .background(if (selected) c.indigoSoft else Color.Transparent)
+            .selectable(selected, interaction, indication = null, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = Vault.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
+        if (selected) Icon(Icons.Default.Check, contentDescription = null, tint = c.indigoInk)
+    }
 }
 
 /**
