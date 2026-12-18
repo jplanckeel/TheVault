@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import type { PriceSnapshot } from '../types'
 import { PriceDelta, SegmentedControl, SourceBadge } from './ui'
-import PriceChart, { type ChartPoint } from './ui/PriceChart'
+import type { ChartPoint } from './ui/PriceChart'
 import { PRICE_CONDITIONS, type PriceCondition } from '../lib/condition'
 import { formatEuro, formatRelative } from '../lib/format'
 
@@ -14,6 +14,14 @@ const RANGES = [
 type RangeKey = (typeof RANGES)[number]['value']
 
 const DAY = 24 * 60 * 60 * 1000
+
+/**
+ * The chart (Recharts, most of this page's weight) sits in its own chunk. Its download starts as soon
+ * as this module is evaluated, alongside the page, instead of waiting for the first render.
+ */
+const chartModule = import('./ui/PriceChart')
+const PriceChart = lazy(() => chartModule)
+const CHART_HEIGHT = 200
 
 interface Props {
   prices: PriceSnapshot[]
@@ -98,7 +106,9 @@ export default function PricePanel({ prices, searchQuery, initial }: Props) {
           )}
           {chart.length >= 2 ? (
             <div className="tv-well p-2 pt-3">
-              <PriceChart data={chart} height={200} />
+              <Suspense fallback={<div className="tv-skel" style={{ height: CHART_HEIGHT }} aria-hidden="true" />}>
+                <PriceChart data={chart} height={CHART_HEIGHT} />
+              </Suspense>
             </div>
           ) : (
             <div className="tv-well px-4 py-6 text-center text-[13px] text-ink-muted">La courbe se dessine à chaque nouveau relevé.</div>
