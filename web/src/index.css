@@ -419,14 +419,14 @@ button.tv-stat:active, a.tv-stat:active { transform: scale(.97); }
 /* Achievement-style toast */
 .tv-toast { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 8px; border-radius: 999px; background: var(--toast-bg); color: var(--overlay-ink); box-shadow: var(--shadow-float); backdrop-filter: blur(12px); max-width: 380px; box-sizing: border-box; }
 .tv-toast-medal { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--on-toast-medal); }
-.tv-toast-kicker { font-family: var(--font-wide); font-size: 9px; font-weight: 800; letter-spacing: 1.4px; color: var(--overlay-accent); text-transform: uppercase; }
+.tv-toast-kicker { font-family: var(--font-wide); font-size: 10px; font-weight: 800; letter-spacing: 1.4px; color: var(--overlay-accent); text-transform: uppercase; }
 .tv-toast-close { width: 36px; height: 36px; margin-right: -8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: none; border: none; color: var(--overlay-muted); cursor: pointer; transition: color .15s, background .15s; }
 .tv-toast-close:hover { color: var(--overlay-ink); background: color-mix(in srgb, var(--overlay-ink) 10%, transparent); }
 .tv-toast-close:focus-visible { outline: 2px solid var(--overlay-accent); outline-offset: 0; }
 
 /* Floating tab bar */
 .tv-tabbar { height: 68px; background: var(--panel); border-radius: var(--radius-xl); box-shadow: var(--shadow-float); display: flex; justify-content: space-around; align-items: center; padding: 0 6px; box-sizing: border-box; }
-.tv-tab { width: 64px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; padding: 0; cursor: pointer; color: var(--ink-muted); font-family: var(--font-sans); font-size: 10px; font-weight: 600; text-decoration: none; }
+.tv-tab { min-width: 64px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; padding: 0; cursor: pointer; color: var(--ink-muted); font-family: var(--font-sans); font-size: 11px; font-weight: 600; text-decoration: none; }
 .tv-tab-led { width: 4px; height: 4px; border-radius: 50%; background: transparent; margin-top: 1px; }
 .tv-tab.is-active { color: var(--ink); }
 .tv-tab.is-active .tv-tab-led { background: var(--indigo); }

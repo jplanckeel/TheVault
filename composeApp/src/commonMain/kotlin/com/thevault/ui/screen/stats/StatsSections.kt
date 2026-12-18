@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.thevault.ui.component.Engrave
 import com.thevault.ui.component.Meter
 import com.thevault.ui.component.Panel
@@ -99,7 +98,7 @@ internal fun Months(months: List<MonthSpend>) {
                     )
                     Text(
                         MONTH_LETTERS[m.month - 1],
-                        style = Vault.type.monoTag.copy(fontSize = 9.sp),
+                        style = Vault.type.monoTag,
                         color = Vault.colors.inkFaint,
                         textAlign = TextAlign.Center,
                     )

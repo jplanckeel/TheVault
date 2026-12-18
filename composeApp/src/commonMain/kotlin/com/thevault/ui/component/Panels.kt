@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,7 +101,19 @@ fun StatTile(
             color = Vault.colors.ink,
             maxLines = 1,
         )
-        Text(label, style = Vault.type.small, color = Vault.colors.inkMuted, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+        // One word labels (« Plateformes ») shrink to fit rather than being cut mid-word at large font sizes.
+        Text(
+            label,
+            style = Vault.type.small,
+            color = Vault.colors.inkMuted,
+            maxLines = 1,
+            autoSize =
+                TextAutoSize.StepBased(
+                    minFontSize = (MIN_LABEL_SP / LocalDensity.current.fontScale).sp,
+                    maxFontSize = Vault.type.small.fontSize,
+                ),
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
@@ -274,3 +288,6 @@ fun LoadingBox(modifier: Modifier = Modifier) {
         CircularProgressIndicator(color = Vault.colors.indigo, strokeWidth = 3.dp, modifier = Modifier.size(32.dp))
     }
 }
+
+/** Smallest size, as rendered at 100 % font scale, a stat label may shrink to (the type floor for data text). */
+private const val MIN_LABEL_SP = 11

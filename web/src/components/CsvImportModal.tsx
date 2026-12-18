@@ -351,23 +351,23 @@ export default function CsvImportModal({ open, onClose, onComplete }: Props) {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             <div className="rounded-lg bg-led-sync/10 border border-led-sync/30 p-3">
               <p className="text-2xl font-extrabold text-gain tabular-nums">{report.added}</p>
-              <p className="text-[10px] tv-engrave text-ink-muted">Ajoutés</p>
+              <p className="tv-engrave text-ink-muted">Ajoutés</p>
             </div>
             <div className="rounded-lg bg-well/40 border border-line/30 p-3">
               <p className="text-2xl font-extrabold text-ink tabular-nums">
                 {report.alreadyOwned}
               </p>
-              <p className="text-[10px] tv-engrave text-ink-muted">Déjà présents</p>
+              <p className="tv-engrave text-ink-muted">Déjà présents</p>
             </div>
             <div className="rounded-lg bg-snes-b/10 border border-snes-b/30 p-3">
               <p className="text-2xl font-extrabold text-ink tabular-nums">
                 {report.notFound.length}
               </p>
-              <p className="text-[10px] tv-engrave text-ink-muted">Non trouvés</p>
+              <p className="tv-engrave text-ink-muted">Non trouvés</p>
             </div>
             <div className="rounded-lg bg-led-power/10 border border-led-power/30 p-3">
               <p className="text-2xl font-extrabold text-loss tabular-nums">{report.failed.length}</p>
-              <p className="text-[10px] tv-engrave text-ink-muted">Échecs</p>
+              <p className="tv-engrave text-ink-muted">Échecs</p>
             </div>
           </div>
 
