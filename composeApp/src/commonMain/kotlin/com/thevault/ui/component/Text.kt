@@ -9,19 +9,40 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thevault.ui.theme.Vault
 
-/** Clickable without ripple (text links). */
+/**
+ * Clickable without ripple, for small marks (links, icons, LEDs): reserves a 48 dp touch target
+ * around its content, sinks slightly while pressed (as the keys) and tells accessibility
+ * services what it is. Apply it before any `size` so the target can outgrow the drawing.
+ *
+ * @param role Role announced by TalkBack (a button by default).
+ * @param onClickLabel Spoken action, when the content's description does not say it.
+ * @param pressedScale Scale while pressed.
+ * @param onClick Callback.
+ */
 @Composable
-fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier =
-    this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+fun Modifier.clickableNoRipple(
+    role: Role? = Role.Button,
+    onClickLabel: String? = null,
+    pressedScale: Float = 0.92f,
+    onClick: () -> Unit,
+): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    return this
+        .minimumInteractiveComponentSize()
+        .pressable(interaction, pressedScale)
+        .clickable(interaction, indication = null, role = role, onClickLabel = onClickLabel, onClick = onClick)
+}
 
 /**
  * Engraved label: Archivo Expanded 10/12, uppercase, wide tracking.
@@ -104,6 +125,6 @@ fun LinkText(
         text,
         style = Vault.type.label,
         color = Vault.colors.indigoInk,
-        modifier = modifier.clickableNoRipple(onClick).padding(vertical = 4.dp),
+        modifier = modifier.clickableNoRipple(pressedScale = 0.97f, onClick = onClick).padding(vertical = 4.dp),
     )
 }

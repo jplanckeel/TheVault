@@ -29,6 +29,7 @@ func NewRouter(
 	users store.UserStore,
 	collections store.UserCollectionStore,
 	vaults store.VaultStore,
+	resets store.PasswordResetStore,
 	adminItems store.AdminItemStore,
 	events store.SyncEventStore,
 	adminEmails []string,
@@ -37,6 +38,7 @@ func NewRouter(
 	igdbClient *igdb.Client,
 	staticDir string,
 	uploadDir string,
+	consolePhotos handlers.ConsolePhotoJob,
 	imageSources ...handlers.ImageSource,
 ) http.Handler {
 	r := chi.NewRouter()
@@ -65,13 +67,13 @@ func NewRouter(
 	ch := handlers.NewConsolesHandler(items)
 	ah := handlers.NewAccessoriesHandler(items)
 	srch := handlers.NewSearchHandler(igdbClient)
-	uah := handlers.NewUserAuthHandler(users, adminEmails...)
+	uah := handlers.NewUserAuthHandler(users, adminEmails...).WithResets(resets)
 	var igdbSyncer handlers.IGDBSyncer
 	if igdbRunner != nil {
 		igdbSyncer = igdbRunner
 	}
 	adm := handlers.NewAdminHandler(items, adminItems, events, jobs, igdbSyncer)
-	imgs := handlers.NewImagesHandler(items, images.NewImporter(uploadDir), imageSources...)
+	imgs := handlers.NewImagesHandler(items, images.NewImporter(uploadDir), imageSources...).WithConsolePhotos(consolePhotos)
 	uch := handlers.NewUserCollectionHandler(collections)
 	vh := handlers.NewVaultHandler(vaults)
 	shareLimit := NewRateLimiter(60, time.Minute) // public share pages
@@ -101,6 +103,7 @@ func NewRouter(
 			// Public routes (consultation)
 			r.With(authLimit.Middleware).Post("/auth/register", uah.Register)
 			r.With(authLimit.Middleware).Post("/auth/login", uah.Login)
+			r.With(authLimit.Middleware).Post("/auth/reset-password", uah.ResetPassword)
 			r.Get("/items", ih.ListItems)
 			r.Get("/items/{id}", ih.GetItem)
 			r.Get("/items/{id}/prices", ih.GetItemPrices)
@@ -154,6 +157,7 @@ func NewRouter(
 					r.Post("/items/{id}/igdb", adm.RefreshIGDB)
 					r.With(imageLimit.Middleware).Get("/items/{id}/images", imgs.Candidates)
 					r.With(imageLimit.Middleware).Post("/items/{id}/cover/import", imgs.ImportCover)
+					r.With(imageLimit.Middleware).Post("/console-photos", imgs.RunConsolePhotos)
 					r.Get("/sync-events", adm.ListSyncEvents)
 					r.Get("/sync-summary", adm.SyncSummary)
 				})

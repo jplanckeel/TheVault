@@ -57,6 +57,6 @@ class TheVaultBoPriceDataSource(
 
     private companion object {
         const val MAX_IDS_PER_REQUEST = 1000
-        const val HISTORY_DAYS = 365
+        const val HISTORY_DAYS = 730
     }
 }

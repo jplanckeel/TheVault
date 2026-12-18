@@ -110,3 +110,21 @@ describe('collection view', () => {
     expect(itemPath({ id: '1', type: 'game' })).toBe('/items/1')
   })
 })
+
+describe('loginError', () => {
+  it('tells a wrong password from a rate limit and a server error', async () => {
+    const { loginError } = await import('../../AuthContext')
+    expect(loginError(401, null)).toBe('Email ou mot de passe incorrect.')
+    expect(loginError(429, '42')).toBe('Trop de tentatives de connexion. Réessaie dans 42 s.')
+    expect(loginError(429, null)).toContain('une minute')
+    expect(loginError(502, null)).toContain('erreur 502')
+  })
+})
+
+describe('consolePhotosMessage', () => {
+  it('sums up a console photo run', async () => {
+    const { consolePhotosMessage } = await import('../../components/admin/JobsPanel')
+    expect(consolePhotosMessage({ updated: 20, failed: 0, unmatched: 3 })).toBe('20 console(s) mises à jour · 3 sans photo libre (à choisir dans Données)')
+    expect(consolePhotosMessage({ updated: 0, failed: 2, unmatched: 0 })).toBe('Aucune console à mettre à jour · 2 échec(s) de téléchargement')
+  })
+})

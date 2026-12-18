@@ -23,7 +23,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thevault.domain.model.ItemStatus
 import com.thevault.domain.model.PriceGrade
+import com.thevault.domain.model.PricePoint
 import com.thevault.domain.model.priceGrade
+import com.thevault.domain.usecase.GetPriceHistoryUseCase
+import com.thevault.domain.usecase.ObservePriceSnapshotsUseCase
 import com.thevault.ui.component.ButtonVariant
 import com.thevault.ui.component.CopyPanel
 import com.thevault.ui.component.CopyPurchase
@@ -35,6 +38,7 @@ import com.thevault.ui.component.MarketSection
 import com.thevault.ui.component.MenuEntry
 import com.thevault.ui.component.StatusDialog
 import com.thevault.ui.component.VaultButton
+import com.thevault.ui.component.chartReference
 import com.thevault.ui.component.label
 import com.thevault.ui.component.needsDetails
 import com.thevault.ui.component.photoMenuEntries
@@ -44,6 +48,8 @@ import com.thevault.ui.screen.collection.ItemKind
 import com.thevault.ui.screen.collection.ItemPhotos
 import com.thevault.ui.screen.collection.ValueSource
 import com.thevault.ui.screen.collection.VaultEntriesSource
+import com.thevault.ui.screen.collection.localHistory
+import com.thevault.ui.screen.collection.mergeHistory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -58,11 +64,13 @@ import org.koin.compose.viewmodel.koinViewModel
  * @property entry Item, null while loading or once deleted.
  * @property grade Grade shown in the « Cote eBay » section.
  * @property deleted Whether the item was deleted.
+ * @property history Price history (backend completed with local snapshots), oldest first.
  */
 data class ItemDetailUiState(
     val entry: CollectionEntry? = null,
     val grade: PriceGrade = PriceGrade.CIB,
     val deleted: Boolean = false,
+    val history: List<PricePoint> = emptyList(),
 )
 
 /** ViewModel of a console or accessory detail. */
@@ -70,24 +78,41 @@ class ItemDetailViewModel(
     source: VaultEntriesSource,
     private val actions: ItemActions,
     private val photos: ItemPhotos,
+    observeSnapshots: ObservePriceSnapshotsUseCase,
+    private val getHistory: GetPriceHistoryUseCase,
 ) : ViewModel() {
     private val target = MutableStateFlow<Pair<ItemKind, String>?>(null)
     private val grade = MutableStateFlow<PriceGrade?>(null)
     private val deleted = MutableStateFlow(false)
+    private val remoteHistory = MutableStateFlow<List<PricePoint>>(emptyList())
 
     /** Observable UI state. */
     val uiState: StateFlow<ItemDetailUiState> =
         combine(source.entries(), target, grade, deleted) { all, t, g, d ->
             val entry = t?.let { (kind, id) -> all.find { it.kind == kind && it.id == id } }
             ItemDetailUiState(entry, g ?: entry?.condition?.priceGrade ?: PriceGrade.CIB, d)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ItemDetailUiState())
+        }.combine(observeSnapshots()) { s, snaps ->
+            s.copy(
+                history =
+                    localHistory(
+                        s.entry
+                            ?.id
+                            ?.let { snaps[it] }
+                            .orEmpty(),
+                    ),
+            )
+        }.combine(remoteHistory) { s, remote -> s.copy(history = mergeHistory(remote, s.history)) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ItemDetailUiState())
 
-    /** Shows the item [id] of [kind]. */
+    /** Shows the item [id] of [kind] and loads its price history. */
     fun load(
         kind: ItemKind,
         id: String,
     ) {
+        if (target.value == kind to id) return
         target.value = kind to id
+        remoteHistory.value = emptyList()
+        viewModelScope.launch { remoteHistory.value = getHistory(id) }
     }
 
     /** Shows the quote of [value]. */
@@ -193,7 +218,14 @@ fun ItemDetailScreen(
                 entry.valueSource == ValueSource.UsIndicative,
             ),
         )
-        MarketSection(entry.quotes, state.grade, emptyList(), viewModel::onGradeSelected, entry.usPrice)
+        MarketSection(
+            entry.quotes,
+            state.grade,
+            state.history,
+            viewModel::onGradeSelected,
+            entry.usPrice,
+            chartReference(entry.status, entry.details, entry.purchasePrice, state.grade),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             VaultButton("Statut", { statusDialog = true }, Modifier.weight(1f), ButtonVariant.Secondary)
             VaultButton("Modifier", onEdit, Modifier.weight(1f))

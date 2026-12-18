@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { api } from '../../api'
 import type { JobStatus, ScrapeJob } from '../../types'
-import { Button, Card, Chip, EmptyState, Skeleton, useToast } from '../ui'
+import { Button, Card, Chip, Dialog, EmptyState, Skeleton, useToast } from '../ui'
 import { formatRelative } from '../../lib/format'
 
 const REFRESH_MS = 5000
@@ -37,32 +36,40 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
 }
 
 function ErrorDialog({ error, onClose }: { error: string; onClose: () => void }) {
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70" onClick={onClose} role="dialog" aria-modal>
-      <Card padding="lg" className="w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <p className="tv-engrave text-loss">Détail de l'erreur</p>
-          <Button variant="secondary" size="sm" onClick={onClose}>
-            Fermer
-          </Button>
-        </div>
-        <pre className="text-xs text-loss whitespace-pre-wrap break-all font-mono bg-panel rounded-md p-4 max-h-72 overflow-y-auto">
-          {error}
-        </pre>
-      </Card>
-    </div>,
-    document.body,
+  return (
+    <Dialog onClose={onClose} labelledBy="job-error-title" className="tv-panel p-5 md:p-6 w-full max-w-lg">
+      <div className="flex items-center justify-between mb-4">
+        <h2 id="job-error-title" className="tv-engrave text-loss">
+          Détail de l'erreur
+        </h2>
+        <Button variant="secondary" size="sm" onClick={onClose} data-autofocus>
+          Fermer
+        </Button>
+      </div>
+      <pre className="text-xs text-loss whitespace-pre-wrap break-all font-mono bg-panel rounded-md p-4 max-h-72 overflow-y-auto">
+        {error}
+      </pre>
+    </Dialog>
   )
 }
 
 /** eBay price scraping and IGDB enrichment runs, with manual triggers. */
+/** Summary of a console photo run, for the toast. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function consolePhotosMessage(res: { updated: number; failed: number; unmatched: number }): string {
+  const parts = [res.updated === 0 ? 'Aucune console à mettre à jour' : `${res.updated} console(s) mises à jour`]
+  if (res.failed > 0) parts.push(`${res.failed} échec(s) de téléchargement`)
+  if (res.unmatched > 0) parts.push(`${res.unmatched} sans photo libre (à choisir dans Données)`)
+  return parts.join(' · ')
+}
+
 export default function JobsPanel() {
   const toast = useToast()
   const [jobs, setJobs] = useState<ScrapeJob[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedError, setSelectedError] = useState<string | null>(null)
-  const [busy, setBusy] = useState<'igdb' | 'ebay' | null>(null)
+  const [busy, setBusy] = useState<'igdb' | 'ebay' | 'photos' | null>(null)
 
   function loadJobs() {
     return api.scrape
@@ -80,10 +87,13 @@ export default function JobsPanel() {
     return () => clearInterval(interval)
   }, [])
 
-  async function run(kind: 'igdb' | 'ebay') {
+  async function run(kind: 'igdb' | 'ebay' | 'photos') {
     setBusy(kind)
     try {
-      if (kind === 'igdb') {
+      if (kind === 'photos') {
+        const res = await api.admin.consolePhotos()
+        toast.push(consolePhotosMessage(res), res.failed > 0 ? 'error' : 'success')
+      } else if (kind === 'igdb') {
         const res = await api.items.syncIGDB()
         toast.push(res.message, 'success')
       } else {
@@ -105,6 +115,9 @@ export default function JobsPanel() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p className="text-sm text-ink-muted">Actualisation automatique toutes les 5 secondes.</p>
         <div className="flex gap-2 flex-wrap">
+          <Button variant="ghost" leftIcon="photo_camera" disabled={busy !== null} onClick={() => run('photos')}>
+            {busy === 'photos' ? 'Photos en cours…' : 'Photos des consoles'}
+          </Button>
           <Button variant="ghost" leftIcon="auto_awesome" disabled={busy !== null} onClick={() => run('igdb')}>
             {busy === 'igdb' ? 'Synchronisation…' : 'Enrichir via IGDB'}
           </Button>

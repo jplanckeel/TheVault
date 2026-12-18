@@ -180,7 +180,7 @@ private fun Line(
                 if (line.isOwned) Icons.Default.Check else Icons.Default.Close,
                 contentDescription = if (line.isOwned) "Possédé" else "Retirer de la liste",
                 tint = if (line.isOwned) Vault.colors.ledSync else Vault.colors.inkFaint,
-                modifier = if (line.isOwned) Modifier else Modifier.clickableNoRipple(onRemove),
+                modifier = if (line.isOwned) Modifier else Modifier.clickableNoRipple(onClick = onRemove),
             )
         },
     )
