@@ -1,8 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { api } from '../api'
 import type { Item } from '../types'
-import { Button, Card, Chip, MaterialIcon, useToast } from './ui'
+import { Button, Chip, Dialog, MaterialIcon, useToast } from './ui'
 import { matchKey, parseGameEyeCsv, type GameEyeRow } from '../lib/gameeyeCsv'
 
 type Phase = 'idle' | 'preview' | 'running' | 'done'
@@ -183,251 +182,246 @@ export default function CsvImportModal({ open, onClose, onComplete }: Props) {
    * Render
    * ----------------------------------------------------------------------- */
 
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm tv-enter"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && phase !== 'running') onClose()
-      }}
+  return (
+    <Dialog
+      onClose={onClose}
+      labelledBy="csv-import-title"
+      dismissible={phase !== 'running'}
+      className="tv-panel p-5 md:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
     >
-      <Card padding="lg" className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-lg bg-indigo/15 text-indigo-ink flex items-center justify-center">
-              <MaterialIcon name="upload_file" size={22} />
-            </div>
-            <div>
-              <h2 className="tv-section text-ink">Import GameEye CSV</h2>
-              <p className="text-xs text-ink-muted">
-                Format gameeye / ge-tracker — toutes les colonnes sont reconnues
+      <div className="flex items-center justify-between gap-4 mb-6">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-lg bg-indigo/15 text-indigo-ink flex items-center justify-center">
+            <MaterialIcon name="upload_file" size={22} />
+          </div>
+          <div>
+            <h2 id="csv-import-title" className="tv-section text-ink">Import GameEye CSV</h2>
+            <p className="text-xs text-ink-muted">
+              Format gameeye / ge-tracker — toutes les colonnes sont reconnues
+            </p>
+          </div>
+        </div>
+        {phase !== 'running' && (
+          <button
+            onClick={onClose}
+            className="text-ink-muted hover:text-ink focus-ring rounded-md"
+            aria-label="Fermer"
+          >
+            <MaterialIcon name="close" size={22} />
+          </button>
+        )}
+      </div>
+
+      {/* Phase: idle (drop zone) */}
+      {phase === 'idle' && (
+        <div
+          onDrop={handleDrop}
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDragOver(true)
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onClick={() => fileInputRef.current?.click()}
+          className={[
+            'rounded-lg border-2 border-dashed p-10 text-center cursor-pointer transition-all',
+            dragOver
+              ? 'border-indigo bg-indigo/5'
+              : 'border-line/40 hover:border-indigo/50 hover:bg-panel/40',
+          ].join(' ')}
+        >
+          <MaterialIcon name="cloud_upload" size={40} className="text-indigo-ink mb-3" />
+          <p className="text-sm font-semibold text-ink">
+            Glisse ton fichier <code className="text-indigo-ink">.csv</code> ici
+          </p>
+          <p className="text-xs text-ink-muted mt-1">ou clique pour le choisir</p>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) handleFile(f)
+            }}
+          />
+        </div>
+      )}
+
+      {/* Phase: preview */}
+      {phase === 'preview' && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Chip tone="primary" icon="description">
+              {fileName}
+            </Chip>
+            <Chip tone="success">
+              {rows.length - wishlistCount} owned
+            </Chip>
+            {wishlistCount > 0 && (
+              <Chip tone="primary">
+                {wishlistCount} wishlist
+              </Chip>
+            )}
+          </div>
+
+          {/* Preview table — first 5 rows */}
+          <div className="rounded-lg border border-line/30 overflow-hidden">
+            <table className="w-full text-xs">
+              <thead className="bg-well">
+                <tr className="text-left text-ink-muted tv-engrave">
+                  <th className="px-3 py-2">Title</th>
+                  <th className="px-3 py-2">Platform</th>
+                  <th className="px-3 py-2">Cond.</th>
+                  <th className="px-3 py-2">Type</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.slice(0, 5).map((r) => (
+                  <tr key={r.externalId} className="border-t border-line/20">
+                    <td className="px-3 py-2 text-ink truncate max-w-[200px]">{r.title}</td>
+                    <td className="px-3 py-2 text-ink-muted">{r.platform}</td>
+                    <td className="px-3 py-2 uppercase text-indigo-ink font-bold">{r.condition}</td>
+                    <td className="px-3 py-2 text-ink-muted">{r.type}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {rows.length > 5 && (
+              <p className="px-3 py-2 text-xs text-ink-muted text-center bg-well/30">
+                + {rows.length - 5} autres lignes
+              </p>
+            )}
+          </div>
+
+          {/* Catalogue contribution option */}
+          <label className="flex items-start gap-3 p-3 rounded-lg border border-line/30 cursor-pointer hover:bg-panel/40 transition-colors">
+            <input
+              type="checkbox"
+              checked={createMissing}
+              onChange={(e) => setCreateMissing(e.target.checked)}
+              className="mt-0.5 accent-indigo"
+            />
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-ink">
+                Créer les items manquants dans le catalogue
+              </p>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Les titres absents du catalogue partagé seront ajoutés automatiquement (sans cover IGDB pour l'instant).
               </p>
             </div>
-          </div>
-          {phase !== 'running' && (
-            <button
-              onClick={onClose}
-              className="text-ink-muted hover:text-ink focus-ring rounded-md"
-              aria-label="Fermer"
-            >
-              <MaterialIcon name="close" size={22} />
-            </button>
-          )}
-        </div>
+          </label>
 
-        {/* Phase: idle (drop zone) */}
-        {phase === 'idle' && (
-          <div
-            onDrop={handleDrop}
-            onDragOver={(e) => {
-              e.preventDefault()
-              setDragOver(true)
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onClick={() => fileInputRef.current?.click()}
-            className={[
-              'rounded-lg border-2 border-dashed p-10 text-center cursor-pointer transition-all',
-              dragOver
-                ? 'border-indigo bg-indigo/5'
-                : 'border-line/40 hover:border-indigo/50 hover:bg-panel/40',
-            ].join(' ')}
-          >
-            <MaterialIcon name="cloud_upload" size={40} className="text-indigo-ink mb-3" />
-            <p className="text-sm font-semibold text-ink">
-              Glisse ton fichier <code className="text-indigo-ink">.csv</code> ici
-            </p>
-            <p className="text-xs text-ink-muted mt-1">ou clique pour le choisir</p>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".csv,text/csv"
-              hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) handleFile(f)
-              }}
+          <div className="flex gap-2 justify-end pt-2">
+            <Button variant="ghost" onClick={() => setPhase('idle')}>
+              Annuler
+            </Button>
+            <Button leftIcon="play_arrow" onClick={runImport}>
+              Lancer l'import ({rows.length})
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Phase: running */}
+      {phase === 'running' && (
+        <div className="space-y-4 py-4">
+          <p className="text-sm text-ink-muted text-center">
+            Import en cours…{' '}
+            <span className="font-bold text-ink tabular-nums">
+              {progress.done}/{progress.total}
+            </span>
+          </p>
+          <div className="h-2 rounded-full bg-well overflow-hidden">
+            <div
+              className="h-full bg-indigo transition-all"
+              style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }}
             />
           </div>
-        )}
-
-        {/* Phase: preview */}
-        {phase === 'preview' && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Chip tone="primary" icon="description">
-                {fileName}
-              </Chip>
-              <Chip tone="success">
-                {rows.length - wishlistCount} owned
-              </Chip>
-              {wishlistCount > 0 && (
-                <Chip tone="primary">
-                  {wishlistCount} wishlist
-                </Chip>
-              )}
-            </div>
-
-            {/* Preview table — first 5 rows */}
-            <div className="rounded-lg border border-line/30 overflow-hidden">
-              <table className="w-full text-xs">
-                <thead className="bg-well">
-                  <tr className="text-left text-ink-muted tv-engrave">
-                    <th className="px-3 py-2">Title</th>
-                    <th className="px-3 py-2">Platform</th>
-                    <th className="px-3 py-2">Cond.</th>
-                    <th className="px-3 py-2">Type</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.slice(0, 5).map((r) => (
-                    <tr key={r.externalId} className="border-t border-line/20">
-                      <td className="px-3 py-2 text-ink truncate max-w-[200px]">{r.title}</td>
-                      <td className="px-3 py-2 text-ink-muted">{r.platform}</td>
-                      <td className="px-3 py-2 uppercase text-indigo-ink font-bold">{r.condition}</td>
-                      <td className="px-3 py-2 text-ink-muted">{r.type}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {rows.length > 5 && (
-                <p className="px-3 py-2 text-xs text-ink-muted text-center bg-well/30">
-                  + {rows.length - 5} autres lignes
-                </p>
-              )}
-            </div>
-
-            {/* Catalogue contribution option */}
-            <label className="flex items-start gap-3 p-3 rounded-lg border border-line/30 cursor-pointer hover:bg-panel/40 transition-colors">
-              <input
-                type="checkbox"
-                checked={createMissing}
-                onChange={(e) => setCreateMissing(e.target.checked)}
-                className="mt-0.5 accent-indigo"
-              />
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-ink">
-                  Créer les items manquants dans le catalogue
-                </p>
-                <p className="text-xs text-ink-muted mt-0.5">
-                  Les titres absents du catalogue partagé seront ajoutés automatiquement (sans cover IGDB pour l'instant).
-                </p>
-              </div>
-            </label>
-
-            <div className="flex gap-2 justify-end pt-2">
-              <Button variant="ghost" onClick={() => setPhase('idle')}>
-                Annuler
-              </Button>
-              <Button leftIcon="play_arrow" onClick={runImport}>
-                Lancer l'import ({rows.length})
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Phase: running */}
-        {phase === 'running' && (
-          <div className="space-y-4 py-4">
-            <p className="text-sm text-ink-muted text-center">
-              Import en cours…{' '}
-              <span className="font-bold text-ink tabular-nums">
-                {progress.done}/{progress.total}
-              </span>
+          {progress.currentTitle && (
+            <p className="text-xs text-ink-muted text-center truncate">
+              {progress.currentTitle}
             </p>
-            <div className="h-2 rounded-full bg-well overflow-hidden">
-              <div
-                className="h-full bg-indigo transition-all"
-                style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }}
-              />
+          )}
+        </div>
+      )}
+
+      {/* Phase: done — report */}
+      {phase === 'done' && report && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div className="rounded-lg bg-led-sync/10 border border-led-sync/30 p-3">
+              <p className="text-2xl font-extrabold text-gain tabular-nums">{report.added}</p>
+              <p className="text-[10px] tv-engrave text-ink-muted">Ajoutés</p>
             </div>
-            {progress.currentTitle && (
-              <p className="text-xs text-ink-muted text-center truncate">
-                {progress.currentTitle}
+            <div className="rounded-lg bg-well/40 border border-line/30 p-3">
+              <p className="text-2xl font-extrabold text-ink tabular-nums">
+                {report.alreadyOwned}
               </p>
-            )}
-          </div>
-        )}
-
-        {/* Phase: done — report */}
-        {phase === 'done' && report && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              <div className="rounded-lg bg-led-sync/10 border border-led-sync/30 p-3">
-                <p className="text-2xl font-extrabold text-gain tabular-nums">{report.added}</p>
-                <p className="text-[10px] tv-engrave text-ink-muted">Ajoutés</p>
-              </div>
-              <div className="rounded-lg bg-well/40 border border-line/30 p-3">
-                <p className="text-2xl font-extrabold text-ink tabular-nums">
-                  {report.alreadyOwned}
-                </p>
-                <p className="text-[10px] tv-engrave text-ink-muted">Déjà présents</p>
-              </div>
-              <div className="rounded-lg bg-snes-b/10 border border-snes-b/30 p-3">
-                <p className="text-2xl font-extrabold text-ink tabular-nums">
-                  {report.notFound.length}
-                </p>
-                <p className="text-[10px] tv-engrave text-ink-muted">Non trouvés</p>
-              </div>
-              <div className="rounded-lg bg-led-power/10 border border-led-power/30 p-3">
-                <p className="text-2xl font-extrabold text-loss tabular-nums">{report.failed.length}</p>
-                <p className="text-[10px] tv-engrave text-ink-muted">Échecs</p>
-              </div>
+              <p className="text-[10px] tv-engrave text-ink-muted">Déjà présents</p>
             </div>
-
-            {report.upserted > 0 && (
-              <p className="text-xs text-indigo-ink">
-                <MaterialIcon name="auto_awesome" size={14} className="mr-1" />
-                {report.upserted} item{report.upserted > 1 ? 's' : ''} créé
-                {report.upserted > 1 ? 's' : ''} dans le catalogue.
+            <div className="rounded-lg bg-snes-b/10 border border-snes-b/30 p-3">
+              <p className="text-2xl font-extrabold text-ink tabular-nums">
+                {report.notFound.length}
               </p>
-            )}
-
-            {report.notFound.length > 0 && (
-              <details className="rounded-lg border border-line/30 p-3">
-                <summary className="text-sm text-ink-muted cursor-pointer">
-                  Voir les {report.notFound.length} items non trouvés
-                </summary>
-                <ul className="mt-3 space-y-1 max-h-40 overflow-y-auto text-xs text-ink-muted">
-                  {report.notFound.slice(0, 50).map((n) => (
-                    <li key={`${n.title}-${n.platform}`}>
-                      • <span className="text-ink">{n.title}</span> — {n.platform}
-                    </li>
-                  ))}
-                  {report.notFound.length > 50 && (
-                    <li className="opacity-70">+ {report.notFound.length - 50} autres…</li>
-                  )}
-                </ul>
-              </details>
-            )}
-
-            {report.failed.length > 0 && (
-              <details className="rounded-lg border border-led-power/30 p-3">
-                <summary className="text-sm text-loss cursor-pointer">
-                  Voir les {report.failed.length} échecs
-                </summary>
-                <ul className="mt-3 space-y-1 max-h-40 overflow-y-auto text-xs">
-                  {report.failed.slice(0, 50).map((f, i) => (
-                    <li key={i} className="text-loss">
-                      • {f.title} — {f.error}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="ghost" onClick={() => setPhase('idle')}>
-                Importer un autre CSV
-              </Button>
-              <Button leftIcon="check" onClick={onClose}>
-                Terminer
-              </Button>
+              <p className="text-[10px] tv-engrave text-ink-muted">Non trouvés</p>
+            </div>
+            <div className="rounded-lg bg-led-power/10 border border-led-power/30 p-3">
+              <p className="text-2xl font-extrabold text-loss tabular-nums">{report.failed.length}</p>
+              <p className="text-[10px] tv-engrave text-ink-muted">Échecs</p>
             </div>
           </div>
-        )}
-      </Card>
-    </div>,
-    document.body
+
+          {report.upserted > 0 && (
+            <p className="text-xs text-indigo-ink">
+              <MaterialIcon name="auto_awesome" size={14} className="mr-1" />
+              {report.upserted} item{report.upserted > 1 ? 's' : ''} créé
+              {report.upserted > 1 ? 's' : ''} dans le catalogue.
+            </p>
+          )}
+
+          {report.notFound.length > 0 && (
+            <details className="rounded-lg border border-line/30 p-3">
+              <summary className="text-sm text-ink-muted cursor-pointer">
+                Voir les {report.notFound.length} items non trouvés
+              </summary>
+              <ul className="mt-3 space-y-1 max-h-40 overflow-y-auto text-xs text-ink-muted">
+                {report.notFound.slice(0, 50).map((n) => (
+                  <li key={`${n.title}-${n.platform}`}>
+                    • <span className="text-ink">{n.title}</span> — {n.platform}
+                  </li>
+                ))}
+                {report.notFound.length > 50 && (
+                  <li className="opacity-70">+ {report.notFound.length - 50} autres…</li>
+                )}
+              </ul>
+            </details>
+          )}
+
+          {report.failed.length > 0 && (
+            <details className="rounded-lg border border-led-power/30 p-3">
+              <summary className="text-sm text-loss cursor-pointer">
+                Voir les {report.failed.length} échecs
+              </summary>
+              <ul className="mt-3 space-y-1 max-h-40 overflow-y-auto text-xs">
+                {report.failed.slice(0, 50).map((f, i) => (
+                  <li key={i} className="text-loss">
+                    • {f.title} — {f.error}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="ghost" onClick={() => setPhase('idle')}>
+              Importer un autre CSV
+            </Button>
+            <Button leftIcon="check" onClick={onClose}>
+              Terminer
+            </Button>
+          </div>
+        </div>
+      )}
+    </Dialog>
   )
 }
