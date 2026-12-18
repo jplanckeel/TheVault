@@ -48,7 +48,7 @@ enum class ItemKind(
  * @property status Ownership status.
  * @property value Estimated value.
  * @property purchasePrice Purchase price.
- * @property acquiredAt Acquisition date.
+ * @property acquiredAt Purchase date typed by the user.
  * @property subtype Accessory type ("Manette"…), empty otherwise.
  * @property details Everything else about the copy (purchase, storage, loan, sale, tags).
  * @property quote eBay quote used for [value], null when the value was typed by hand.
@@ -56,6 +56,7 @@ enum class ItemKind(
  * @property usPrice US price of the Gameye import for the item's completeness (indicative).
  * @property valueSource Where [value] comes from.
  * @property hasPhoto Whether [coverUrl] is the user's photo of the copy.
+ * @property addedAt Date the item was added to the vault.
  */
 data class CollectionEntry(
     val id: String,
@@ -77,6 +78,7 @@ data class CollectionEntry(
     val usPrice: Double? = null,
     val valueSource: ValueSource = if (value != null) ValueSource.Manual else ValueSource.None,
     val hasPhoto: Boolean = false,
+    val addedAt: LocalDate? = null,
 ) {
     /** Change of the quote over 30 days, in percent; null when unknown. */
     val changePercent: Double?
@@ -87,6 +89,9 @@ data class CollectionEntry(
 
     /** Change of the quote over 30 days, in euros; null when unknown. */
     val changeAmount: Double? get() = quote?.medianPast?.let { quote.median - it }
+
+    /** When the copy joined the collection: its purchase date, else the day it was added. */
+    val since: LocalDate? get() = acquiredAt ?: addedAt
 
     /** Data of a collection card. */
     val card: CardData
@@ -113,6 +118,7 @@ fun Game.toEntry() =
         currentValue,
         purchasePrice,
         acquiredAt,
+        addedAt = addedAt,
         details = details,
     )
 
@@ -131,6 +137,7 @@ fun Console.toEntry() =
         currentValue,
         purchasePrice,
         acquiredAt,
+        addedAt = addedAt,
         details = details,
     )
 
@@ -149,6 +156,7 @@ fun Accessory.toEntry() =
         currentValue,
         purchasePrice,
         acquiredAt,
+        addedAt = addedAt,
         subtype = type,
         details = details,
     )

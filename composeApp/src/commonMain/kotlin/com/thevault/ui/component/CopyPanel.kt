@@ -34,12 +34,14 @@ import kotlin.math.abs
  * @property date Purchase date.
  * @property value Effective value.
  * @property indicative Whether [value] is only the indicative US price of an import.
+ * @property addedAt Day the copy was added, shown as such when no purchase date was typed.
  */
 data class CopyPurchase(
     val price: Double?,
     val date: LocalDate?,
     val value: Double?,
     val indicative: Boolean = false,
+    val addedAt: LocalDate? = null,
 )
 
 /**
@@ -87,7 +89,8 @@ fun CopyPanel(
         }
         val line =
             listOfNotNull(
-                purchase.date?.let { "Acheté le ${formatLongDate(it)}" },
+                purchase.date?.let { "Acheté le ${formatLongDate(it)}" }
+                    ?: purchase.addedAt?.let { "Ajouté le ${formatLongDate(it)}" },
                 details.acquiredFrom,
                 details.edition.takeIf { it != Edition.STANDARD }?.label,
             )

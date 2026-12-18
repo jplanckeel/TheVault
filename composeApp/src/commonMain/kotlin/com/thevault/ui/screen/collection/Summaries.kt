@@ -183,7 +183,7 @@ fun buildStatsSummary(all: List<CollectionEntry>): StatsSummary {
         topValue = owned.filter { it.value != null }.sortedByDescending { it.value }.take(STATS_TOP),
         gainOnPriced = priced.sumOf { (it.value ?: 0.0) - (it.cost ?: 0.0) },
         valueOfPriced = priced.sumOf { it.value ?: 0.0 },
-        since = owned.mapNotNull { it.acquiredAt }.minOrNull(),
+        since = owned.mapNotNull { it.since }.minOrNull(),
         platformGains = platformGains(owned).take(STATS_PLATFORMS),
     )
 }

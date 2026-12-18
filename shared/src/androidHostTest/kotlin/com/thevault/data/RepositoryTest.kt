@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /** Round trips through SQLite: every copy detail and the tags survive a save. */
@@ -48,8 +49,12 @@ class RepositoryTest {
             val repo = GameRepositoryImpl(database())
             val game = Game("g", "Zelda", "GameCube", "Action", 2003, Region.PAL, details, status = ItemStatus.LOANED, purchasePrice = 30.0)
             repo.save(game)
-            assertEquals(game, repo.getById("g"))
-            assertEquals(listOf(game), repo.observeAll().first())
+            // The day it was added is read back apart from the (unknown) purchase date.
+            val stored = game.copy(addedAt = repo.getById("g")?.addedAt)
+            assertNotNull(stored.addedAt)
+            assertNull(stored.acquiredAt)
+            assertEquals(stored, repo.getById("g"))
+            assertEquals(listOf(stored), repo.observeAll().first())
             repo.save(game.copy(details = details.copy(tags = listOf("zelda"))))
             assertEquals(listOf("zelda"), repo.getById("g")?.details?.tags)
             repo.delete("g")
@@ -64,8 +69,15 @@ class RepositoryTest {
             val accessory = Accessory("a", "Manette", "Controller", "GameCube", details, ItemStatus.SOLD)
             ConsoleRepositoryImpl(db).save(console)
             AccessoryRepositoryImpl(db).save(accessory)
-            assertEquals(console, ConsoleRepositoryImpl(db).getById("c"))
-            assertEquals(accessory, AccessoryRepositoryImpl(db).observeAll().first().single())
+            assertEquals(console, ConsoleRepositoryImpl(db).getById("c")?.copy(addedAt = null))
+            assertEquals(
+                accessory,
+                AccessoryRepositoryImpl(db)
+                    .observeAll()
+                    .first()
+                    .single()
+                    .copy(addedAt = null),
+            )
         }
 }
 
@@ -212,6 +224,6 @@ class Phase3StorageTest {
                             .PlayLog(com.thevault.domain.model.PlayStatus.PLAYING, 90),
                 )
             repo.save(game)
-            assertEquals(game, repo.getById("g"))
+            assertEquals(game, repo.getById("g")?.copy(addedAt = null))
         }
 }

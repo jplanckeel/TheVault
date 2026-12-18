@@ -101,7 +101,7 @@ fun GameDetailScreen(
         )
         CopyPanel(
             game.details,
-            CopyPurchase(game.purchasePrice, game.acquiredAt, state.value, state.valueSource == ValueSource.UsIndicative),
+            CopyPurchase(game.purchasePrice, game.acquiredAt, state.value, state.valueSource == ValueSource.UsIndicative, game.addedAt),
         )
         MarketSection(
             state.quotes,

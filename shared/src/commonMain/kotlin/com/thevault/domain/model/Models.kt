@@ -37,8 +37,9 @@ enum class Region {
  * @property purchasePrice Price paid at acquisition, or null if unknown.
  * @property currentValue Estimated current market value, or null if unknown.
  * @property notes Optional personal notes about the game.
- * @property acquiredAt Date when the item was acquired.
+ * @property acquiredAt Purchase date typed by the user, null when unknown.
  * @property play Backlog status and time played (games only).
+ * @property addedAt Date the item was added to the vault (never shown as a purchase date).
  */
 data class Game(
     val id: String,
@@ -60,6 +61,7 @@ data class Game(
     val gameModes: String? = null,
     val themes: String? = null,
     val play: PlayLog = PlayLog(),
+    val addedAt: LocalDate? = null,
 )
 
 /**
@@ -77,7 +79,8 @@ data class Game(
  * @property currentValue Estimated current market value, or null if unknown.
  * @property imageUrl URL of the console image, or null if unknown.
  * @property notes Optional personal notes.
- * @property acquiredAt Date when the item was acquired.
+ * @property acquiredAt Purchase date typed by the user, null when unknown.
+ * @property addedAt Date the item was added to the vault (never shown as a purchase date).
  */
 data class Console(
     val id: String,
@@ -93,6 +96,7 @@ data class Console(
     val imageUrl: String? = null,
     val notes: String? = null,
     val acquiredAt: LocalDate? = null,
+    val addedAt: LocalDate? = null,
 )
 
 /**
@@ -108,7 +112,8 @@ data class Console(
  * @property currentValue Estimated current market value, or null if unknown.
  * @property imageUrl URL of the accessory image, or null if unknown.
  * @property notes Optional personal notes.
- * @property acquiredAt Date when the item was acquired.
+ * @property acquiredAt Purchase date typed by the user, null when unknown.
+ * @property addedAt Date the item was added to the vault (never shown as a purchase date).
  */
 data class Accessory(
     val id: String,
@@ -122,6 +127,7 @@ data class Accessory(
     val imageUrl: String? = null,
     val notes: String? = null,
     val acquiredAt: LocalDate? = null,
+    val addedAt: LocalDate? = null,
 )
 
 /**

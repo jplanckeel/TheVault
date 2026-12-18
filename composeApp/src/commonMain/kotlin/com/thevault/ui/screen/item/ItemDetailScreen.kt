@@ -216,6 +216,7 @@ fun ItemDetailScreen(
                 entry.acquiredAt,
                 entry.value,
                 entry.valueSource == ValueSource.UsIndicative,
+                entry.addedAt,
             ),
         )
         MarketSection(

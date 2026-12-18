@@ -32,7 +32,7 @@ fun purchasesByMonth(
     val byMonth =
         owned
             .mapNotNull { e ->
-                e.acquiredAt?.let { (it.year to it.month.ordinal + 1) to e }
+                e.since?.let { (it.year to it.month.ordinal + 1) to e }
             }.groupBy({ it.first }, { it.second })
     return months.map { (y, m) ->
         val list = byMonth[y to m].orEmpty()

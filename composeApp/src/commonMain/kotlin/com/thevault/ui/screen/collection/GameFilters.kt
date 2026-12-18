@@ -59,7 +59,7 @@ fun sortComparator(sort: GameSort): Comparator<CollectionEntry> =
     when (sort) {
         GameSort.Value -> compareByDescending<CollectionEntry> { it.value ?: -1.0 }.thenBy { it.title.lowercase() }
         GameSort.Recent ->
-            compareByDescending<CollectionEntry, LocalDate?>(nullsFirst()) { it.acquiredAt }.thenBy { it.title.lowercase() }
+            compareByDescending<CollectionEntry, LocalDate?>(nullsFirst()) { it.since }.thenBy { it.title.lowercase() }
         GameSort.Title -> compareBy { it.title.lowercase() }
         GameSort.Change -> compareByDescending<CollectionEntry> { it.changePercent?.let(::abs) ?: -1.0 }.thenBy { it.title.lowercase() }
     }
