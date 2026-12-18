@@ -8,18 +8,23 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.thevault.domain.model.Components
 import com.thevault.domain.model.CopyDetails
 import com.thevault.domain.model.Edition
 import com.thevault.ui.theme.Vault
@@ -50,11 +55,15 @@ data class CopyPurchase(
  *
  * @param details Copy details.
  * @param purchase Price, date and value.
+ * @param onEditPrice Opens the price paid editor, null when it is not editable here.
+ * @param onComponents Saves the parts after one was ticked, null when they are read-only.
  */
 @Composable
 fun CopyPanel(
     details: CopyDetails,
     purchase: CopyPurchase,
+    onEditPrice: (() -> Unit)? = null,
+    onComponents: ((Components) -> Unit)? = null,
 ) {
     val c = Vault.colors
     Panel(Modifier.fillMaxWidth()) {
@@ -62,7 +71,7 @@ fun CopyPanel(
             Engrave("Mon exemplaire", Modifier.weight(1f))
             ConditionTag(details.components)
         }
-        CopyFigures(details.totalCost(purchase.price), purchase.value, details.shippingCost, purchase.indicative)
+        CopyFigures(details.totalCost(purchase.price), purchase.value, details.shippingCost, purchase.indicative, onEditPrice)
         if (purchase.indicative) {
             Text(
                 "Cote US indicative (import Gameye) : pas encore de cote PAL.",
@@ -71,22 +80,7 @@ fun CopyPanel(
                 modifier = Modifier.padding(top = 6.dp),
             )
         }
-        details.components.parts.takeIf { it.isNotEmpty() }?.let { parts ->
-            Box(
-                Modifier
-                    .padding(top = 14.dp)
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(c.line),
-            )
-            FlowRow(
-                Modifier.padding(top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                parts.forEach { Part(it) }
-            }
-        }
+        CopyParts(details.components, onComponents)
         val line =
             listOfNotNull(
                 purchase.date?.let { "Acheté le ${formatLongDate(it)}" }
@@ -103,6 +97,32 @@ fun CopyPanel(
             )
         }
         CopyFacts(details)
+    }
+}
+
+@Composable
+private fun CopyParts(
+    components: Components,
+    onComponents: ((Components) -> Unit)?,
+) {
+    val c = Vault.colors
+    components.parts.takeIf { it.isNotEmpty() }?.let { parts ->
+        Box(
+            Modifier
+                .padding(top = 14.dp)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(c.line),
+        )
+        FlowRow(
+            Modifier.padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            parts.forEach { part ->
+                Part(part, onComponents?.let { save -> { save(components.toggled(part.slot)) } })
+            }
+        }
     }
 }
 
@@ -152,10 +172,17 @@ private fun CopyFigures(
     value: Double?,
     shipping: Double?,
     indicative: Boolean,
+    onEditPrice: (() -> Unit)?,
 ) {
     val c = Vault.colors
     Row(Modifier.padding(top = 14.dp)) {
-        Figure(if (shipping != null) "Payé + port" else "Payé", formatEuroOrDash(cost), Modifier.weight(1f))
+        val paid = Modifier.weight(1f)
+        Figure(
+            if (shipping != null) "Payé + port" else "Payé",
+            formatEuroOrDash(cost),
+            onEditPrice?.let { paid.clickableNoRipple(onClickLabel = "Modifier le prix payé", pressedScale = 0.97f, onClick = it) } ?: paid,
+            editable = onEditPrice != null,
+        )
         Figure(
             if (indicative) "Cote US" else "Cote",
             (
@@ -186,24 +213,40 @@ private fun Figure(
     label: String,
     value: String,
     modifier: Modifier,
+    editable: Boolean = false,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = Vault.type.caption, color = Vault.colors.inkMuted)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, style = Vault.type.caption, color = Vault.colors.inkMuted)
+            if (editable) Icon(Icons.Default.Edit, contentDescription = null, tint = Vault.colors.inkFaint, modifier = Modifier.size(14.dp))
+        }
         Text(value, style = Vault.type.monoPrice, color = Vault.colors.ink)
     }
 }
 
 @Composable
-private fun Part(part: CopyPart) {
-    val color = if (part.present) Vault.colors.indigoInk else Vault.colors.inkMuted
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun Part(
+    part: CopyPart,
+    onToggle: (() -> Unit)?,
+) {
+    val c = Vault.colors
+    // Ink for the words (indigo stays for actions), the tick carries the state.
+    val toggle =
+        onToggle?.let { action ->
+            Modifier
+                .clip(VaultRadius.pill)
+                .toggleable(part.present, role = Role.Checkbox, onValueChange = { action() })
+                .heightIn(min = 44.dp)
+                .padding(horizontal = 6.dp)
+        } ?: Modifier
+    Row(toggle, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(
             if (part.present) Icons.Default.Check else Icons.Default.Close,
             contentDescription = if (part.present) "Présent" else "Absent",
-            tint = color,
-            modifier = Modifier.size(14.dp),
+            tint = if (part.present) c.gain else c.inkFaint,
+            modifier = Modifier.size(16.dp),
         )
-        Text(part.name, style = Vault.type.label, color = color)
+        Text(part.name, style = Vault.type.label, color = if (part.present) c.ink else c.inkMuted)
         part.grade?.takeIf { part.present }?.let { Text(it.label, style = Vault.type.caption, color = Vault.colors.inkMuted) }
     }
 }

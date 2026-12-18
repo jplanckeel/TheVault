@@ -174,11 +174,13 @@ val Components.pips: Int get() = formatGroup.pips
  * @property name Part name.
  * @property present Whether it is there.
  * @property grade Its wear, when known.
+ * @property slot Which part it is, to tick it from the detail page.
  */
 data class CopyPart(
     val name: String,
     val present: Boolean,
     val grade: Grade? = null,
+    val slot: PartSlot = PartSlot.Extras,
 )
 
 /** Parts of a copy (none for a digital copy); extras only when present. */
@@ -188,9 +190,38 @@ val Components.parts: List<CopyPart>
             emptyList()
         } else {
             listOfNotNull(
-                CopyPart("Support", media, mediaGrade),
-                CopyPart("Boîte", box, boxGrade),
-                CopyPart("Notice", manual, manualGrade),
-                CopyPart("Extras", true).takeIf { extras },
+                CopyPart("Support", media, mediaGrade, PartSlot.Media),
+                CopyPart("Boîte", box, boxGrade, PartSlot.Box),
+                CopyPart("Notice", manual, manualGrade, PartSlot.Manual),
+                CopyPart("Extras", true, slot = PartSlot.Extras).takeIf { extras },
             )
         }
+
+/** Physical part of a copy that can be ticked on the detail page. */
+enum class PartSlot {
+    /** Cartridge or disc. */
+    Media,
+
+    /** Box. */
+    Box,
+
+    /** Manual. */
+    Manual,
+
+    /** Anything else in the box. */
+    Extras,
+}
+
+/**
+ * The components with [slot] ticked or unticked; the completeness stays derived from them.
+ *
+ * @param slot Part to flip.
+ * @return The new components.
+ */
+fun Components.toggled(slot: PartSlot): Components =
+    when (slot) {
+        PartSlot.Media -> copy(media = !media)
+        PartSlot.Box -> copy(box = !box)
+        PartSlot.Manual -> copy(manual = !manual)
+        PartSlot.Extras -> copy(extras = !extras)
+    }

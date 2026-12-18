@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -30,23 +31,25 @@ import com.thevault.ui.theme.Vault
  * @param onBack Back callback.
  * @param caption Centered caption.
  * @param menu Menu entries.
+ * @param onCaption Makes the caption a status pill opening the status picker.
  */
 @Composable
 fun DetailTopBar(
     onBack: () -> Unit,
     caption: String,
     menu: List<MenuEntry>,
+    onCaption: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         KeyButton(Icons.AutoMirrored.Filled.ArrowBack, "Retour", onBack)
-        Text(
-            caption.uppercase(),
-            style = Vault.type.monoTag,
-            color = Vault.colors.inkFaint,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f),
-        )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            if (onCaption != null) {
+                StatusPill(caption, onCaption)
+            } else {
+                Text(caption.uppercase(), style = Vault.type.monoTag, color = Vault.colors.inkFaint, textAlign = TextAlign.Center)
+            }
+        }
         Box {
             KeyButton(Icons.Default.MoreHoriz, "Plus d'actions", { open = true })
             VaultMenu(open, { open = false }, menu)
@@ -64,6 +67,8 @@ fun DetailTopBar(
  * @param coverUrl Cover URL.
  * @param credits Credits line.
  * @param fromIgdb Shows « Fiche IGDB ».
+ * @param photoMenu Photo entries behind the camera key on the cover, empty to hide it.
+ * @param hasPhoto Whether the cover is the user's photo.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -75,9 +80,14 @@ fun DetailHeader(
     coverUrl: String?,
     credits: String,
     fromIgdb: Boolean,
+    photoMenu: List<MenuEntry> = emptyList(),
+    hasPhoto: Boolean = false,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        GameCover(coverUrl, title, platform, Modifier.width(132.dp), CoverSize.L)
+        Box(Modifier.width(132.dp)) {
+            GameCover(coverUrl, title, platform, Modifier.width(132.dp), CoverSize.L)
+            CoverPhotoKey(hasPhoto, photoMenu, Modifier.align(Alignment.BottomEnd).padding(6.dp))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PlatformTag(platform, region = region, variant = variant)
             val style =
