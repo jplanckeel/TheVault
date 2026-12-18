@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -22,8 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.thevault.domain.model.Components
 import com.thevault.domain.model.CopyDetails
 import com.thevault.domain.model.Edition
@@ -114,10 +118,14 @@ private fun CopyParts(
                 .height(1.dp)
                 .background(c.line),
         )
+        // Tickable parts carry their own 44 dp touch padding: pull them back onto the text edge.
+        val editable = onComponents != null
         FlowRow(
-            Modifier.padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier
+                .padding(top = if (editable) 2.dp else 12.dp)
+                .offset(x = if (editable) (-PART_PAD).dp else 0.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (editable) 2.dp else 14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (editable) 0.dp else 6.dp),
         ) {
             parts.forEach { part ->
                 Part(part, onComponents?.let { save -> { save(components.toggled(part.slot)) } })
@@ -198,7 +206,7 @@ private fun CopyFigures(
             Modifier.weight(1f),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Plus-value", style = Vault.type.caption, color = c.inkMuted)
+            FigureLabel("Plus-value")
             val gain = if (cost != null && value != null) value - cost else null
             when {
                 gain == null -> Text("—", style = Vault.type.monoPrice, color = c.inkMuted)
@@ -218,7 +226,7 @@ private fun Figure(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, style = Vault.type.caption, color = Vault.colors.inkMuted)
+            FigureLabel(label, Modifier.weight(1f, fill = false))
             if (editable) Icon(Icons.Default.Edit, contentDescription = null, tint = Vault.colors.inkFaint, modifier = Modifier.size(14.dp))
         }
         Text(value, style = Vault.type.monoPrice, color = Vault.colors.ink)
@@ -238,7 +246,7 @@ private fun Part(
                 .clip(VaultRadius.pill)
                 .toggleable(part.present, role = Role.Checkbox, onValueChange = { action() })
                 .heightIn(min = 44.dp)
-                .padding(horizontal = 6.dp)
+                .padding(horizontal = PART_PAD.dp)
         } ?: Modifier
     Row(toggle, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(
@@ -251,3 +259,29 @@ private fun Part(
         part.grade?.takeIf { part.present }?.let { Text(it.label, style = Vault.type.caption, color = Vault.colors.inkMuted) }
     }
 }
+
+private const val PART_PAD = 6
+
+/** A figure label shrinks to fit its third of the panel rather than breaking mid-word at large font sizes. */
+@Composable
+private fun FigureLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text,
+        modifier,
+        style = Vault.type.caption,
+        color = Vault.colors.inkMuted,
+        maxLines = 1,
+        softWrap = false,
+        autoSize =
+            TextAutoSize.StepBased(
+                minFontSize = (MIN_FIGURE_LABEL_SP / LocalDensity.current.fontScale).sp,
+                maxFontSize = Vault.type.caption.fontSize,
+            ),
+    )
+}
+
+/** Smallest size, as rendered at 100 % font scale, a figure label may shrink to. */
+private const val MIN_FIGURE_LABEL_SP = 11

@@ -42,7 +42,7 @@ fun MarketEmptyState(
             Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 search?.let { terms ->
                     VaultButton(
-                        "Voir les annonces eBay",
+                        "Annonces eBay",
                         { uri.openUri(ebaySearchUrl(terms)) },
                         Modifier.fillMaxWidth(),
                         ButtonVariant.Secondary,
