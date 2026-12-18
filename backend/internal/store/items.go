@@ -234,13 +234,16 @@ func (s *PostgresItemStore) LookupByExternalIDs(ctx context.Context, externalIDs
 	return entries, rows.Err()
 }
 
-// ListForPricing returns at most limit items not quoted for olderThan, never-quoted first.
+// ListForPricing returns at most limit items neither quoted nor tried for olderThan,
+// never-tried first. An attempt that found no listings counts (ebay_checked_at): without
+// it, the same unquotable items would head every batch and starve the rest.
 func (s *PostgresItemStore) ListForPricing(ctx context.Context, olderThan time.Duration, limit int) ([]domain.Item, error) {
 	q := `
 		SELECT ` + prefixedItemCols("i") + `
 		FROM items i
 		LEFT JOIN LATERAL (
-			SELECT MAX(p.scraped_at) AS last FROM price_snapshots p WHERE p.item_id = i.id
+			SELECT GREATEST(MAX(p.scraped_at), i.ebay_checked_at) AS last
+			FROM price_snapshots p WHERE p.item_id = i.id
 		) lp ON TRUE
 		WHERE lp.last IS NULL OR lp.last < NOW() - make_interval(secs => $1)
 		ORDER BY lp.last ASC NULLS FIRST, i.created_at ASC
@@ -259,6 +262,14 @@ func (s *PostgresItemStore) ListForPricing(ctx context.Context, olderThan time.D
 		items = append(items, i)
 	}
 	return items, rows.Err()
+}
+
+// MarkEbayChecked records an eBay quoting attempt, so the item waits the refresh delay.
+func (s *PostgresItemStore) MarkEbayChecked(ctx context.Context, id string) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE items SET ebay_checked_at = NOW() WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("item mark ebay checked: %w", err)
+	}
+	return nil
 }
 
 // MarkIGDBChecked records an IGDB attempt that found nothing, so the item waits a week.

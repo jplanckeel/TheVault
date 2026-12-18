@@ -15,7 +15,10 @@ import (
 
 // ---- minimal in-memory stores ----
 
-type memItemStore struct{ items []domain.Item }
+type memItemStore struct {
+	items   []domain.Item
+	checked []string
+}
 
 func (m *memItemStore) Upsert(_ context.Context, item domain.Item) (domain.Item, error) {
 	m.items = append(m.items, item)
@@ -216,3 +219,40 @@ func TestRunner_SpecificItems(t *testing.T) {
 }
 
 func (m *memItemStore) MarkIGDBChecked(_ context.Context, _ string) error { return nil }
+func (m *memItemStore) MarkEbayChecked(_ context.Context, id string) error {
+	m.checked = append(m.checked, id)
+	return nil
+}
+
+// An item eBay has no listings for saves no snapshot but is still marked as tried, so it
+// does not head every scheduled batch and starve the rest of the catalogue.
+func TestRunner_MarksItemsWithoutListings(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/identity/v1/oauth2/token", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"access_token": "fake-token", "expires_in": 3600})
+	})
+	mux.HandleFunc("/buy/browse/v1/item_summary/search", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"itemSummaries": []map[string]any{}, "total": 0})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	items := &memItemStore{items: []domain.Item{
+		{ID: "rare", ExternalID: "ext-rare", Title: "Unknown Homebrew", Platform: "Game Boy"},
+	}}
+	prices := &memPriceStore{}
+	jobs := newMemJobStore()
+	jobs.jobs["job-1"] = domain.ScrapeJob{ID: "job-1", Status: "pending"}
+	settings := &memSettingsStore{data: map[string]string{"ebay_client_id": "id", "ebay_client_secret": "secret"}}
+
+	scraper.NewEbayRunner(items, prices, jobs, settings, scraper.WithBaseURL(srv.URL))("job-1", "cron")
+
+	if len(prices.snaps) != 0 {
+		t.Fatalf("want no snapshot, got %d", len(prices.snaps))
+	}
+	if len(items.checked) != 1 || items.checked[0] != "rare" {
+		t.Errorf("want the item marked as tried, got %v", items.checked)
+	}
+}

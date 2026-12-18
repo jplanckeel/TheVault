@@ -72,6 +72,33 @@ func TestItemStore_LookupAndPricing_Postgres(t *testing.T) {
 	if !found {
 		t.Errorf("an item quoted two days ago is stale")
 	}
+
+	// Tried today without a quote (no eBay listing): waits like a quoted item.
+	tried, err := items.Upsert(ctx, domain.Item{ExternalID: "lookup-tried-" + run, Type: "game", Title: "Tried", Platform: "Game Boy"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := items.MarkEbayChecked(ctx, tried.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Tried two days ago, older than the quote of « quoted »: stays in the queue.
+	if _, err := pool.Exec(ctx, `UPDATE items SET ebay_checked_at = NOW() - interval '3 days' WHERE id = $1`, quoted.ID); err != nil {
+		t.Fatal(err)
+	}
+	stale, err = items.ListForPricing(ctx, 24*time.Hour, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found = false
+	for _, it := range stale {
+		if it.ID == tried.ID {
+			t.Errorf("an item tried today without listings is not stale")
+		}
+		found = found || it.ID == quoted.ID
+	}
+	if !found {
+		t.Errorf("an older attempt does not hide a stale quote")
+	}
 }
 
 // Covers survive app syncs and empty IGDB answers (TEST_DATABASE_URL).

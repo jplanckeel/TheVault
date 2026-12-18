@@ -27,9 +27,11 @@ type ItemStore interface {
 	// LookupByExternalIDs returns the catalogue sheets of the items known by these
 	// external ids (directly or through a merge alias).
 	LookupByExternalIDs(ctx context.Context, externalIDs []string) ([]domain.CatalogEntry, error)
-	// ListForPricing returns at most limit items whose latest price snapshot is older
-	// than olderThan (never quoted first, then the stalest).
+	// ListForPricing returns at most limit items neither quoted nor tried on eBay for
+	// olderThan (never tried first, then the stalest).
 	ListForPricing(ctx context.Context, olderThan time.Duration, limit int) ([]domain.Item, error)
+	// MarkEbayChecked records an eBay quoting attempt, whether it found listings or not.
+	MarkEbayChecked(ctx context.Context, id string) error
 }
 
 // PriceStore defines persistence operations for price snapshots.
