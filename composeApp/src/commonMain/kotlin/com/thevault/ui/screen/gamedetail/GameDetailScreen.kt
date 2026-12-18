@@ -110,6 +110,9 @@ fun GameDetailScreen(
             viewModel::onGradeSelected,
             state.usPrice,
             chartReference(game.status, game.details, game.purchasePrice, state.grade),
+            search = "${game.title} ${game.platform}",
+            hasOwnValue = game.currentValue != null,
+            onEstimate = onEdit,
         )
         BacklogPanel(game)
         NotesPanel(game.notes)

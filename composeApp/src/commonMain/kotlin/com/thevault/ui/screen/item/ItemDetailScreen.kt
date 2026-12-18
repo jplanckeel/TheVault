@@ -226,6 +226,9 @@ fun ItemDetailScreen(
             viewModel::onGradeSelected,
             entry.usPrice,
             chartReference(entry.status, entry.details, entry.purchasePrice, state.grade),
+            search = "${entry.title} ${entry.platform}".trim(),
+            hasOwnValue = entry.valueSource == ValueSource.Manual,
+            onEstimate = onEdit,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             VaultButton("Statut", { statusDialog = true }, Modifier.weight(1f), ButtonVariant.Secondary)
