@@ -10,6 +10,11 @@ The web app uses the same « Collector System » design system as the mobile app
 - **Components**: `src/components/ui/` — `Logo`, `SnesDots`, `StatusLed`, `GameCover` (cartridge
   corner + manufacturer band), `CollectionCard`, `PlatformTile`, `ListRow`, `SegmentedControl`,
   `PlatformBadge`, `ConditionTag`, `SourceBadge`, `PriceDelta`, `Button`, `IconButton`, `Input`…
+- **Dialogs**: every modal goes through `Dialog` (`placement` center / sheet / drawer). It moves
+  focus inside, keeps Tab there, closes on Escape and the backdrop (`dismissible={false}` while a
+  task runs) and gives focus back to the opener. Mark the main action with `data-autofocus`.
+- **Toasts**: `useToast().push(message, tone)`. Errors stay until closed; success and info leave
+  after 5 s (paused on hover or focus).
 - **Fonts**: Archivo, IBM Plex Sans and Mono, bundled in `public/fonts/` (OFL).
 - **Rules**: one indigo action per screen; never a hard-coded colour in a page; unknown values
   render as `—`; prices come from the backend eBay quotes only.
