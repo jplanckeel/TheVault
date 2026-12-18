@@ -81,7 +81,9 @@ private fun AchievementOverlay(
         enter = slideInVertically { -it } + fadeIn(),
         exit = slideOutVertically { -it } + fadeOut(),
     ) {
-        toast?.let { def -> AchievementToast(def.title, def.xp, Modifier.clickableNoRipple { app.dismissToast(def.id) }) }
+        toast?.let { def ->
+            AchievementToast(def.title, def.xp, Modifier.clickableNoRipple(onClickLabel = "Fermer") { app.dismissToast(def.id) })
+        }
     }
 }
 

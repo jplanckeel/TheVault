@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,10 +67,10 @@ fun VaultChip(
     Row(
         modifier
             .pressable(interaction, 0.95f)
-            .height(36.dp)
+            .heightIn(min = 44.dp)
             .then(surface)
             .clickable(interaction, indication = null, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
@@ -194,10 +193,11 @@ private fun SearchFrame(
     Row(
         Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .well(VaultRadius.md)
             .then(if (focused) Modifier.border(2.dp, c.focus, VaultRadius.md) else Modifier)
-            .padding(horizontal = 14.dp),
+            // The clear button brings its own 48 dp target, which already insets its icon by 14 dp.
+            .padding(start = 14.dp, end = if (query.isEmpty()) 14.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -211,7 +211,7 @@ private fun SearchFrame(
                 Icons.Default.Close,
                 contentDescription = "Effacer",
                 tint = c.inkMuted,
-                modifier = Modifier.size(20.dp).clickableNoRipple { onQueryChange("") },
+                modifier = Modifier.clickableNoRipple { onQueryChange("") }.size(20.dp),
             )
         }
     }
