@@ -184,7 +184,8 @@ private fun CopyFigures(
             editable = onEditPrice != null,
         )
         Figure(
-            if (indicative) "Cote US" else "Cote",
+            // The copy's value: eBay quote, else the user's own figure (the quotes are below).
+            if (indicative) "Cote US" else "Valeur",
             (
                 if (indicative &&
                     value != null

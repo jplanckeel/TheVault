@@ -53,11 +53,8 @@ fun ColumnScope.MarketSection(
 ) {
     val c = Vault.colors
     val latest = quotes.maxOfOrNull { it.scrapedAt } ?: history.maxOfOrNull { it.at }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Engrave("Combien il vaut")
-            Text("Cote", style = Vault.type.displayM, color = c.ink)
-        }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Combien il vaut", style = Vault.type.displayM, color = c.ink, modifier = Modifier.weight(1f))
         if (latest != null) {
             SourceBadge("eBay", updated = formatAge(Clock.System.now() - latest))
         } else {
