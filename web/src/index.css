@@ -55,6 +55,18 @@
   --shadow-pressed: inset 0 0 0 1px #1F1D220F;
   --shadow-face: 0 8px 20px #4A3AA84D;
   --shadow-float: 0 10px 30px #1F1D222E;
+
+  /* Fixed dark overlays, identical in both shells (mobile `OverlayColors`): cover tags, toasts. */
+  --overlay-bg: #16151ACC;
+  --overlay-ink: #ECEAF0;
+  --overlay-muted: #A9A6B1;
+  --overlay-pip-off: #ECEAF033;
+  --overlay-accent: #A99CFF;
+  --toast-bg: #16151AF2;
+  --toast-success: #2B9A55;
+  --toast-error: #D9362E;
+  --toast-info: #6E5CE6;
+  --on-toast-medal: #FAF9F6;
 }
 
 /* Black Edition: follows the system unless the user picked a shell. */
@@ -319,6 +331,8 @@ body {
 .tv-field select { appearance: none; cursor: pointer; }
 .tv-field select option { background: var(--panel); color: var(--ink); }
 .tv-field-sm { height: 40px; }
+.tv-field-area { height: auto; align-items: stretch; padding: 12px 14px; }
+.tv-field-area textarea { resize: vertical; line-height: 1.5; min-height: 6em; }
 .tv-field-error { box-shadow: inset 0 0 0 1px var(--led-power); }
 .tv-label { display: block; margin-bottom: 8px; }
 
@@ -333,9 +347,9 @@ body {
 .tv-segs { display: inline-flex; gap: 2px; }
 .tv-seg4 { width: 4px; height: 10px; border-radius: 2px; background: var(--line); }
 .tv-seg4.is-on { background: var(--indigo); }
-.tv-cond-overlay { background: #16151ACC; color: #ECEAF0; backdrop-filter: blur(8px); }
-.tv-cond-overlay .tv-seg4 { background: #FFFFFF33; }
-.tv-cond-overlay .tv-seg4.is-on { background: #A99CFF; }
+.tv-cond-overlay { background: var(--overlay-bg); color: var(--overlay-ink); backdrop-filter: blur(8px); }
+.tv-cond-overlay .tv-seg4 { background: var(--overlay-pip-off); }
+.tv-cond-overlay .tv-seg4.is-on { background: var(--overlay-accent); }
 
 /* Source badge */
 .tv-source { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink-muted); white-space: nowrap; }
@@ -403,12 +417,12 @@ button.tv-stat:active, a.tv-stat:active { transform: scale(.97); }
 .tv-ptile-value { font-family: var(--font-mono); font-size: 15px; font-weight: 600; }
 
 /* Achievement-style toast */
-.tv-toast { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 8px; border-radius: 999px; background: #16151AF2; color: #ECEAF0; box-shadow: var(--shadow-float); backdrop-filter: blur(12px); max-width: 380px; box-sizing: border-box; }
-.tv-toast-medal { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #FFFFFF; }
-.tv-toast-kicker { font-family: var(--font-wide); font-size: 9px; font-weight: 800; letter-spacing: 1.4px; color: #A99CFF; text-transform: uppercase; }
-.tv-toast-close { width: 36px; height: 36px; margin-right: -8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: none; border: none; color: #A9A6B1; cursor: pointer; transition: color .15s, background .15s; }
-.tv-toast-close:hover { color: #ECEAF0; background: #ECEAF01A; }
-.tv-toast-close:focus-visible { outline: 2px solid #A99CFF; outline-offset: 0; }
+.tv-toast { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 8px; border-radius: 999px; background: var(--toast-bg); color: var(--overlay-ink); box-shadow: var(--shadow-float); backdrop-filter: blur(12px); max-width: 380px; box-sizing: border-box; }
+.tv-toast-medal { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--on-toast-medal); }
+.tv-toast-kicker { font-family: var(--font-wide); font-size: 9px; font-weight: 800; letter-spacing: 1.4px; color: var(--overlay-accent); text-transform: uppercase; }
+.tv-toast-close { width: 36px; height: 36px; margin-right: -8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: none; border: none; color: var(--overlay-muted); cursor: pointer; transition: color .15s, background .15s; }
+.tv-toast-close:hover { color: var(--overlay-ink); background: color-mix(in srgb, var(--overlay-ink) 10%, transparent); }
+.tv-toast-close:focus-visible { outline: 2px solid var(--overlay-accent); outline-offset: 0; }
 
 /* Floating tab bar */
 .tv-tabbar { height: 68px; background: var(--panel); border-radius: var(--radius-xl); box-shadow: var(--shadow-float); display: flex; justify-content: space-around; align-items: center; padding: 0 6px; box-sizing: border-box; }

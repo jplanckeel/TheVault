@@ -169,7 +169,7 @@ fun AchievementToast(
             Icon(
                 Icons.Default.EmojiEvents,
                 contentDescription = null,
-                tint = androidx.compose.ui.graphics.Color.White,
+                tint = Vault.colors.onIndigo,
                 modifier = Modifier.size(20.dp),
             )
         }

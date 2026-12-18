@@ -17,9 +17,9 @@ interface Ctx {
 const ToastCtx = createContext<Ctx | null>(null)
 
 const TONES: Record<ToastTone, { icon: string; kicker: string; bg: string }> = {
-  success: { icon: 'check', kicker: 'Fait', bg: '#2B9A55' },
-  error: { icon: 'priority_high', kicker: 'Erreur', bg: '#D9362E' },
-  info: { icon: 'info', kicker: 'Info', bg: '#6E5CE6' },
+  success: { icon: 'check', kicker: 'Fait', bg: 'var(--toast-success)' },
+  error: { icon: 'priority_high', kicker: 'Erreur', bg: 'var(--toast-error)' },
+  info: { icon: 'info', kicker: 'Info', bg: 'var(--toast-info)' },
 }
 
 /** How long a success or info toast stays; errors stay until closed. */
