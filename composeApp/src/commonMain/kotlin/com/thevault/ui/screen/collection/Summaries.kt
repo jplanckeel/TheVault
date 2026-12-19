@@ -52,6 +52,7 @@ data class PurchaseCoverage(
  * @property topValue Most valuable items.
  * @property quotedAt Time of the most recent eBay quote, null when none.
  * @property indicativeValue Part of [totalValue] that only comes from imported US prices.
+ * @property valuedCount Owned items that have a value (quote or typed), out of [totalCount].
  */
 data class HomeSummary(
     val totalValue: Double = 0.0,
@@ -64,6 +65,7 @@ data class HomeSummary(
     val topValue: List<CollectionEntry> = emptyList(),
     val quotedAt: Instant? = null,
     val indicativeValue: Double = 0.0,
+    val valuedCount: Int = 0,
 )
 
 /** Items that count as part of the collection (not wishlist, sold or loaned). */
@@ -84,6 +86,7 @@ fun buildHomeSummary(all: List<CollectionEntry>): HomeSummary {
         topValue = owned.filter { it.value != null }.sortedByDescending { it.value }.take(TOP_VALUE),
         quotedAt = latestQuote(all),
         indicativeValue = owned.filter { it.valueSource == ValueSource.UsIndicative }.sumOf { it.value ?: 0.0 },
+        valuedCount = owned.count { it.value != null },
     )
 }
 
@@ -220,4 +223,19 @@ fun ChartPeriod.window(
 ): List<ValueSnapshot> {
     val from = days?.let { today.minus(DatePeriod(days = it)) }
     return snapshots.filter { from == null || it.day >= from }.sortedBy { it.day }
+}
+
+/**
+ * Horizontal position (0 to 1) of each of [days] on the chart of this period ending [today],
+ * so that two days of history only fill two days of a month. « TOUT » spans the recorded days.
+ */
+fun ChartPeriod.positions(
+    days: List<LocalDate>,
+    today: LocalDate,
+): List<Float> {
+    if (days.isEmpty()) return emptyList()
+    val start = days.first()
+    val from = this.days?.let { today.minus(DatePeriod(days = it)) } ?: start
+    val span = (today.toEpochDays() - from.toEpochDays()).coerceAtLeast(1)
+    return days.map { ((it.toEpochDays() - from.toEpochDays()).toFloat() / span).coerceIn(0f, 1f) }
 }
