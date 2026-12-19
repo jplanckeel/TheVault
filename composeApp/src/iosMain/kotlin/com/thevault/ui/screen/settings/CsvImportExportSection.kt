@@ -24,7 +24,7 @@ actual fun CsvImportExportSection(
             text = "Importer",
             onClick = {},
             enabled = false,
-            variant = ButtonVariant.Secondary,
+            variant = ButtonVariant.Ghost,
             icon = Icons.Default.FileDownload,
             modifier = Modifier.weight(1f),
         )
@@ -32,7 +32,7 @@ actual fun CsvImportExportSection(
             text = "Exporter",
             onClick = {},
             enabled = false,
-            variant = ButtonVariant.Secondary,
+            variant = ButtonVariant.Ghost,
             icon = Icons.Default.FileUpload,
             modifier = Modifier.weight(1f),
         )

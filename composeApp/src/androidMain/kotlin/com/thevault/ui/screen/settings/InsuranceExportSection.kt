@@ -56,10 +56,10 @@ actual fun InsuranceExportSection(
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         VaultButton("PDF", {
             pdf.launch("thevault_inventaire.pdf")
-        }, Modifier.weight(1f), ButtonVariant.Secondary, icon = Icons.Default.PictureAsPdf)
+        }, Modifier.weight(1f), ButtonVariant.Ghost, icon = Icons.Default.PictureAsPdf)
         VaultButton("CSV", {
             csv.launch("thevault_inventaire.csv")
-        }, Modifier.weight(1f), ButtonVariant.Secondary, icon = Icons.Default.Description)
+        }, Modifier.weight(1f), ButtonVariant.Ghost, icon = Icons.Default.Description)
     }
 }
 

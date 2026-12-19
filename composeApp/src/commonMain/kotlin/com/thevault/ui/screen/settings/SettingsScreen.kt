@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +36,6 @@ import com.thevault.ui.component.Segment
 import com.thevault.ui.component.SegmentedControl
 import com.thevault.ui.component.StatusLed
 import com.thevault.ui.component.VaultButton
-import com.thevault.ui.component.VaultChip
 import com.thevault.ui.component.counted
 import com.thevault.ui.theme.ThemeMode
 import com.thevault.ui.theme.Vault
@@ -55,7 +53,6 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
-    val mode by app.themeMode.collectAsState()
     val sync by app.syncStatus.collectAsState()
     AutoDismiss(state.message, viewModel::clearMessage)
     Column(
@@ -68,18 +65,12 @@ fun SettingsScreen(
     ) {
         ScreenHeader("Réglages", eyebrow = "Système", leading = { KeyButton(Icons.AutoMirrored.Filled.ArrowBack, "Retour", onBack) })
         state.message?.let { Feedback(it) }
-        MoreSections(app, viewModel, onCloud)
-        Section("Coque", "Le thème de l'application.") {
-            SegmentedControl(ThemeMode.entries.map { Segment(it.label) }, mode.ordinal, { app.setTheme(ThemeMode.entries[it]) })
-        }
+        GroupTitle("Mon coffre")
         Section(
             "Synchronisation",
             "Ta collection est envoyée au serveur, qui complète les fiches (jaquette, studio, année) et relève les cotes eBay de chaque objet.",
         ) {
             SyncContent(state, sync, viewModel)
-        }
-        Section("Import / export CSV", "Importe un export Gameye (réimporter met à jour sans doublon) ou sauvegarde ta collection.") {
-            CsvImportExportSection(onImport = viewModel::importCsv, exportContent = viewModel::exportCsv)
         }
         Section(
             "Cotes",
@@ -87,6 +78,8 @@ fun SettingsScreen(
         ) {
             ValuationContent(state.valuation)
         }
+        DataSections(viewModel, onCloud)
+        DisplaySections(app)
     }
 }
 
@@ -187,20 +180,38 @@ private fun Feedback(message: SettingsMessage) {
     }
 }
 
+/** « Affichage »: shell and hidden prices. */
 @Composable
-private fun MoreSections(
-    app: AppViewModel,
+private fun DisplaySections(app: AppViewModel) {
+    val mode by app.themeMode.collectAsState()
+    GroupTitle("Affichage")
+    Section("Coque", "Le thème de l'application.") {
+        SegmentedControl(ThemeMode.entries.map { Segment(it.label) }, mode.ordinal, { app.setTheme(ThemeMode.entries[it]) })
+    }
+    val hide by app.hidePrices.collectAsState()
+    SwitchRow(
+        "Masquer les prix",
+        "Remplace tous les montants à l'écran, pour montrer l'app sans dévoiler les prix.",
+        hide,
+        app::setHidePrices,
+    )
+}
+
+/** « Mes données »: account and sharing, backup CSV, insurance inventory. */
+@Composable
+private fun DataSections(
     viewModel: SettingsViewModel,
     onCloud: () -> Unit,
 ) {
-    val hide by app.hidePrices.collectAsState()
-    Section("Compte et partage", "Sauvegarde sur ton compte et liens de partage en lecture seule.") {
-        VaultButton("Ouvrir", onCloud, Modifier.fillMaxWidth(), ButtonVariant.Secondary, icon = Icons.Default.CloudSync)
+    GroupTitle("Mes données")
+    NavRow("Compte et partage", "Sauvegarde sur ton compte et liens de partage en lecture seule.", onCloud)
+    Section(
+        "Sauvegarde CSV",
+        "Exporte toute ta collection pour la garder ou la réimporter ; importe un export Gameye (réimporter met à jour sans doublon).",
+    ) {
+        CsvImportExportSection(onImport = viewModel::importCsv, exportContent = viewModel::exportCsv)
     }
-    Section("Confidentialité", "Masque tous les montants à l'écran (pour montrer l'app sans dévoiler les prix).") {
-        VaultChip("Masquer les prix", hide, { app.setHidePrices(!hide) })
-    }
-    Section("Inventaire pour l'assurance", "Liste des objets possédés avec prix payés et valeurs, en PDF ou CSV.") {
+    Section("Inventaire pour l'assurance", "Les objets possédés avec prix payés et valeurs, à joindre à un contrat d'assurance.") {
         InsuranceExportSection(viewModel::insuranceLines)
     }
 }
