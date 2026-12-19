@@ -35,6 +35,7 @@ import com.thevault.ui.component.LoadingBox
 import com.thevault.ui.component.MarketSection
 import com.thevault.ui.component.MenuEntry
 import com.thevault.ui.component.Panel
+import com.thevault.ui.component.PricePaidDialog
 import com.thevault.ui.component.StatusDialog
 import com.thevault.ui.component.VaultButton
 import com.thevault.ui.component.chartReference
@@ -52,6 +53,9 @@ internal enum class DetailDialog {
 
     /** Delete confirmation. */
     Delete,
+
+    /** Price paid. */
+    Price,
 }
 
 /** Game detail (« Fiche jeu »). */
@@ -89,6 +93,7 @@ fun GameDetailScreen(
                     MenuEntry("Modifier la fiche", onClick = onEdit),
                     MenuEntry("Changer le statut", onClick = { dialog = DetailDialog.Status }),
                 ) + photoMenu + MenuEntry("Supprimer", destructive = true, onClick = { dialog = DetailDialog.Delete }),
+            onCaption = { dialog = DetailDialog.Status },
         )
         DetailHeader(
             game.title,
@@ -98,10 +103,14 @@ fun GameDetailScreen(
             state.photo ?: game.coverUrl,
             credits(game),
             fromIgdb = state.photo == null && game.coverUrl != null,
+            photoMenu = photoMenu,
+            hasPhoto = state.photo != null,
         )
         CopyPanel(
             game.details,
-            CopyPurchase(game.purchasePrice, game.acquiredAt, state.value, state.valueSource == ValueSource.UsIndicative),
+            CopyPurchase(game.purchasePrice, game.acquiredAt, state.value, state.valueSource == ValueSource.UsIndicative, game.addedAt),
+            onEditPrice = { dialog = DetailDialog.Price },
+            onComponents = viewModel::setComponents,
         )
         MarketSection(
             state.quotes,
@@ -110,11 +119,14 @@ fun GameDetailScreen(
             viewModel::onGradeSelected,
             state.usPrice,
             chartReference(game.status, game.details, game.purchasePrice, state.grade),
+            search = "${game.title} ${game.platform}",
+            hasOwnValue = game.currentValue != null,
+            onEstimate = onEdit,
         )
         BacklogPanel(game)
         NotesPanel(game.notes)
         val wish = game.status == ItemStatus.WISHLIST
-        DetailButtons(wish, { if (wish) viewModel.setStatus(ItemStatus.OWNED) else dialog = DetailDialog.Status }, onEdit)
+        DetailButtons(wish, { viewModel.setStatus(ItemStatus.OWNED) }, onEdit)
     }
 }
 
@@ -150,12 +162,17 @@ private fun NotesPanel(notes: String?) {
 @Composable
 private fun DetailButtons(
     wish: Boolean,
-    onStatus: () -> Unit,
+    onOwned: () -> Unit,
     onEdit: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        VaultButton(if (wish) "Je l'ai !" else "Statut", onStatus, Modifier.weight(1f), ButtonVariant.Secondary)
-        VaultButton("Modifier", onEdit, Modifier.weight(1f))
+    // Status, price, parts and photo change in place: one button is left for the rest.
+    if (wish) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            VaultButton("Modifier la fiche", onEdit, Modifier.weight(1f), ButtonVariant.Secondary)
+            VaultButton("Je l'ai !", onOwned, Modifier.weight(1f))
+        }
+    } else {
+        VaultButton("Modifier la fiche", onEdit, Modifier.fillMaxWidth(), ButtonVariant.Secondary)
     }
 }
 
@@ -173,6 +190,11 @@ private fun DetailDialogs(
                 viewModel.setStatus(it)
                 onClose()
                 if (it.needsDetails) onEdit()
+            }, { onClose() })
+        DetailDialog.Price ->
+            PricePaidDialog(game.purchasePrice, {
+                viewModel.setPurchasePrice(it)
+                onClose()
             }, { onClose() })
         DetailDialog.Delete ->
             DeleteConfirmDialog(game.title, {

@@ -116,6 +116,9 @@ internal data class CopyColumns(
 
 private fun grade(value: String?): Grade? = value?.let { v -> Grade.entries.find { it.name == v } }
 
+/** Length of the date part of an ISO-8601 timestamp (`2026-12-18`). */
+private const val ISO_DATE_LENGTH = 10
+
 private fun date(value: String?): LocalDate? = value?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
 /** Region of a stored value; everything unknown is PAL (the collection is PAL). */
@@ -164,6 +167,7 @@ fun GameEntity.toDomain(tags: List<String> = emptyList()): Game =
         currentValue = current_value,
         notes = notes,
         acquiredAt = date(acquired_at),
+        addedAt = date(created_at.take(ISO_DATE_LENGTH)),
         rating = rating?.toInt(),
         developer = developer,
         publisher = publisher,
@@ -213,6 +217,7 @@ fun ConsoleEntity.toDomain(tags: List<String> = emptyList()): Console =
         imageUrl = image_url,
         notes = notes,
         acquiredAt = date(acquired_at),
+        addedAt = date(created_at.take(ISO_DATE_LENGTH)),
     )
 
 /** Maps an accessory row. */
@@ -254,6 +259,7 @@ fun AccessoryEntity.toDomain(tags: List<String> = emptyList()): Accessory =
         imageUrl = image_url,
         notes = notes,
         acquiredAt = date(acquired_at),
+        addedAt = date(created_at.take(ISO_DATE_LENGTH)),
     )
 
 private val CopyDetails.collectorBit get() = if (edition == Edition.COLLECTOR) 1L else 0L

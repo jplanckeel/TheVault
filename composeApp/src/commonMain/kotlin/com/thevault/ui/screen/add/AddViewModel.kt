@@ -26,9 +26,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
-import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -148,8 +145,6 @@ class AddViewModel(
     }
 }
 
-private fun today() = Clock.System.todayIn(TimeZone.currentSystemDefault())
-
 private fun AddCandidate.toGame(
     id: String,
     form: QuickAddForm,
@@ -168,7 +163,6 @@ private fun AddCandidate.toGame(
     publisher = remote?.publisher,
     gameModes = remote?.gameModes?.joinToString(", ")?.ifBlank { null },
     themes = remote?.themes?.joinToString(", ")?.ifBlank { null },
-    acquiredAt = today(),
 )
 
 private fun AddCandidate.toConsole(
@@ -184,7 +178,6 @@ private fun AddCandidate.toConsole(
     productionYear = 0,
     status = form.status,
     purchasePrice = form.price.toAmount(),
-    acquiredAt = today(),
 )
 
 private fun AddCandidate.toAccessory(
@@ -198,5 +191,4 @@ private fun AddCandidate.toAccessory(
     details = CopyDetails(components = form.condition),
     status = form.status,
     purchasePrice = form.price.toAmount(),
-    acquiredAt = today(),
 )

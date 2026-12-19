@@ -19,9 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
-import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -151,9 +148,7 @@ class AddItemViewModel(
         if (!s.canSave) return
         state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-            val base =
-                s.original ?: Game(Uuid.random().toString(), "", "", "", 0, s.region, status = s.status, acquiredAt = today)
+            val base = s.original ?: Game(Uuid.random().toString(), "", "", "", 0, s.region, status = s.status)
             saveGame(s.applyTo(base))
             state.update { it.copy(isSaving = false, isSuccess = true) }
         }

@@ -2,6 +2,7 @@ package com.thevault.ui.screen.gamedetail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thevault.domain.model.Components
 import com.thevault.domain.model.Game
 import com.thevault.domain.model.ItemStatus
 import com.thevault.domain.model.PriceGrade
@@ -114,6 +115,18 @@ class GameDetailViewModel(
     fun setStatus(status: ItemStatus) {
         val game = uiState.value.game ?: return
         viewModelScope.launch { saveGame(game.copy(status = status)) }
+    }
+
+    /** Changes the price paid; null when it is not known. */
+    fun setPurchasePrice(price: Double?) {
+        val game = uiState.value.game ?: return
+        viewModelScope.launch { saveGame(game.copy(purchasePrice = price)) }
+    }
+
+    /** Ticks or unticks a part of the copy; the completeness follows. */
+    fun setComponents(components: Components) {
+        val game = uiState.value.game ?: return
+        viewModelScope.launch { saveGame(game.copy(details = game.details.copy(components = components))) }
     }
 
     /** Makes [uri] the photo of the game. */

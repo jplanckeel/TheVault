@@ -34,6 +34,9 @@ import kotlin.time.Clock
  * @param onSelect Grade callback.
  * @param usPrice Indicative US price of the import, shown apart.
  * @param reference Dashed reference drawn on the chart (price paid, wishlist target).
+ * @param search eBay search terms for « Voir les annonces eBay » when there is no quote yet.
+ * @param hasOwnValue Whether the user typed a value, used while there is no quote.
+ * @param onEstimate Opens the form to type a value, offered while there is no quote.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -44,15 +47,19 @@ fun ColumnScope.MarketSection(
     onSelect: (PriceGrade) -> Unit,
     usPrice: Double? = null,
     reference: ChartReference? = null,
+    search: String? = null,
+    hasOwnValue: Boolean = false,
+    onEstimate: (() -> Unit)? = null,
 ) {
     val c = Vault.colors
-    val latest = quotes.maxOfOrNull { it.scrapedAt }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Engrave("Combien il vaut")
-            Text("Cote", style = Vault.type.displayM, color = c.ink)
+    val latest = quotes.maxOfOrNull { it.scrapedAt } ?: history.maxOfOrNull { it.at }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Combien il vaut", style = Vault.type.displayM, color = c.ink, modifier = Modifier.weight(1f))
+        if (latest != null) {
+            SourceBadge("eBay", updated = formatAge(Clock.System.now() - latest))
+        } else {
+            SourceBadge("eBay", updated = "aucun relevé", stale = true)
         }
-        if (latest != null) SourceBadge("eBay", updated = formatAge(Clock.System.now() - latest)) else SourceBadge("eBay", stale = true)
     }
     if (usPrice != null) {
         Text(
@@ -62,11 +69,7 @@ fun ColumnScope.MarketSection(
         )
     }
     if (quotes.isEmpty() && history.isEmpty()) {
-        Text(
-            "Pas encore de cote : le serveur relève les prix eBay des objets synchronisés plusieurs fois par semaine.",
-            style = Vault.type.caption,
-            color = c.inkMuted,
-        )
+        MarketEmptyState(search, hasOwnValue, onEstimate)
         return
     }
     val grades = PriceGrade.entries
