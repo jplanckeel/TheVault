@@ -21,6 +21,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.rememberNavController
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.network.ktor3.KtorNetworkFetcherFactory
@@ -58,7 +59,12 @@ fun App(onDarkShell: (Boolean) -> Unit = {}) {
     LaunchedEffect(dark) { onDarkShell(dark) }
     VaultTheme(mode) {
         Box(Modifier.fillMaxSize().background(Vault.colors.shell)) {
-            key(hidePrices) { Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) { VaultNavHost(app) } }
+            // Masking prices redraws every amount; the controller lives outside the key so the
+            // back stack (Réglages, where the switch is) survives the redraw.
+            val navController = rememberNavController()
+            key(hidePrices) {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) { VaultNavHost(app, navController) }
+            }
             AchievementOverlay(app, Modifier.align(Alignment.TopCenter))
         }
     }

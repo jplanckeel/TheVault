@@ -30,11 +30,10 @@ import com.thevault.ui.component.LoadingBox
 import com.thevault.ui.component.Panel
 import com.thevault.ui.component.PriceDelta
 import com.thevault.ui.component.SectionHeader
-import com.thevault.ui.component.StatTile
 import com.thevault.ui.component.StatusLed
+import com.thevault.ui.component.VaultChip
 import com.thevault.ui.component.VaultLogo
 import com.thevault.ui.component.clickableNoRipple
-import com.thevault.ui.component.formatCount
 import com.thevault.ui.component.formatEuro
 import com.thevault.ui.component.formatLongDate
 import com.thevault.ui.navigation.tabBarClearance
@@ -98,7 +97,12 @@ fun HomeContent(
                 item { Counters(summary.byKind.mapValues { it.value.count }, actions.onOpenCollection) }
                 val risers = summary.risers.isNotEmpty()
                 val cards = if (risers) summary.risers else summary.topValue
-                if (cards.isNotEmpty()) item { Highlights(if (risers) "Plus fortes hausses" else "Pièces maîtresses", cards, actions) }
+                if (cards.isNotEmpty()) {
+                    item { Highlights(if (risers) "Plus fortes hausses" else "Pièces maîtresses", cards, actions, actions.onOpenRisers) }
+                }
+                if (summary.recent.isNotEmpty()) {
+                    item { Highlights("Derniers ajouts", summary.recent, actions, onAll = null) }
+                }
             }
         }
     }
@@ -134,10 +138,9 @@ private fun Counters(
     counts: Map<ItemKind, Int>,
     onOpen: (ItemKind) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        ItemKind.entries.forEach { kind ->
-            StatTile(formatCount((counts[kind] ?: 0).toLong()), kind.label, Modifier.weight(1f), onClick = { onOpen(kind) })
-        }
+    // The same chips as the collection tabs: a way in, not a row of big numbers.
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ItemKind.entries.forEach { kind -> VaultChip(kind.label, false, { onOpen(kind) }, count = counts[kind] ?: 0) }
     }
 }
 
@@ -146,9 +149,10 @@ private fun Highlights(
     title: String,
     entries: List<CollectionEntry>,
     actions: HomeActions,
+    onAll: (() -> Unit)?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeader(title, action = "Tout voir", onAction = actions.onOpenRisers)
+        SectionHeader(title, action = onAll?.let { "Tout voir" }, onAction = onAll ?: {})
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             entries.forEach { entry -> CollectionCard(entry.card, { actions.onEntryClick(entry) }, Modifier.weight(1f)) }
             repeat(HIGHLIGHTS - entries.size) { Box(Modifier.weight(1f)) }

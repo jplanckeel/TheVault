@@ -53,6 +53,7 @@ data class PurchaseCoverage(
  * @property quotedAt Time of the most recent eBay quote, null when none.
  * @property indicativeValue Part of [totalValue] that only comes from imported US prices.
  * @property valuedCount Owned items that have a value (quote or typed), out of [totalCount].
+ * @property recent Owned items most recently bought or added, newest first.
  */
 data class HomeSummary(
     val totalValue: Double = 0.0,
@@ -66,6 +67,7 @@ data class HomeSummary(
     val quotedAt: Instant? = null,
     val indicativeValue: Double = 0.0,
     val valuedCount: Int = 0,
+    val recent: List<CollectionEntry> = emptyList(),
 )
 
 /** Items that count as part of the collection (not wishlist, sold or loaned). */
@@ -87,6 +89,7 @@ fun buildHomeSummary(all: List<CollectionEntry>): HomeSummary {
         quotedAt = latestQuote(all),
         indicativeValue = owned.filter { it.valueSource == ValueSource.UsIndicative }.sumOf { it.value ?: 0.0 },
         valuedCount = owned.count { it.value != null },
+        recent = owned.filter { it.since != null }.sortedByDescending { it.since }.take(TOP_VALUE),
     )
 }
 

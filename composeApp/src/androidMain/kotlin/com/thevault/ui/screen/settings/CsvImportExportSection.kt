@@ -33,14 +33,14 @@ actual fun CsvImportExportSection(
         VaultButton(
             text = "Importer",
             onClick = { importLauncher.launch("text/*") },
-            variant = ButtonVariant.Secondary,
+            variant = ButtonVariant.Ghost,
             icon = Icons.Default.FileDownload,
             modifier = Modifier.weight(1f),
         )
         VaultButton(
             text = "Exporter",
             onClick = { exportLauncher.launch("thevault_collection.csv") },
-            variant = ButtonVariant.Secondary,
+            variant = ButtonVariant.Ghost,
             icon = Icons.Default.FileUpload,
             modifier = Modifier.weight(1f),
         )

@@ -2,7 +2,6 @@ package com.thevault.ui.screen.item
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
@@ -21,23 +20,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thevault.domain.model.Components
 import com.thevault.domain.model.ItemStatus
 import com.thevault.domain.model.PriceGrade
 import com.thevault.domain.model.PricePoint
 import com.thevault.domain.model.priceGrade
 import com.thevault.domain.usecase.GetPriceHistoryUseCase
 import com.thevault.domain.usecase.ObservePriceSnapshotsUseCase
-import com.thevault.ui.component.ButtonVariant
 import com.thevault.ui.component.CopyPanel
 import com.thevault.ui.component.CopyPurchase
 import com.thevault.ui.component.DeleteConfirmDialog
+import com.thevault.ui.component.DetailButtons
 import com.thevault.ui.component.DetailHeader
 import com.thevault.ui.component.DetailTopBar
 import com.thevault.ui.component.LoadingBox
 import com.thevault.ui.component.MarketSection
 import com.thevault.ui.component.MenuEntry
+import com.thevault.ui.component.PricePaidDialog
 import com.thevault.ui.component.StatusDialog
-import com.thevault.ui.component.VaultButton
 import com.thevault.ui.component.chartReference
 import com.thevault.ui.component.label
 import com.thevault.ui.component.needsDetails
@@ -126,6 +126,18 @@ class ItemDetailViewModel(
         viewModelScope.launch { actions.setStatus(kind, id, status) }
     }
 
+    /** Changes the price paid. */
+    fun setPurchasePrice(price: Double?) {
+        val (kind, id) = target.value ?: return
+        viewModelScope.launch { actions.setPurchasePrice(kind, id, price) }
+    }
+
+    /** Ticks or unticks a part of the copy; the completeness follows. */
+    fun setComponents(components: Components) {
+        val (kind, id) = target.value ?: return
+        viewModelScope.launch { actions.editDetails(kind, listOf(id)) { it.copy(components = components) } }
+    }
+
     /** Makes [uri] the photo of the item. */
     fun setPhoto(uri: String) {
         val (_, id) = target.value ?: return
@@ -175,6 +187,7 @@ fun ItemDetailScreen(
     LaunchedEffect(state.deleted) { if (state.deleted) onBack() }
     var statusDialog by remember { mutableStateOf(false) }
     var deleteDialog by remember { mutableStateOf(false) }
+    var priceDialog by remember { mutableStateOf(false) }
     val entry = state.entry ?: return LoadingBox()
     val photoMenu = photoMenuEntries(entry.hasPhoto, viewModel::setPhoto, viewModel::removePhoto)
     if (statusDialog) {
@@ -183,6 +196,12 @@ fun ItemDetailScreen(
             statusDialog = false
             if (it.needsDetails) onEdit()
         }, { statusDialog = false })
+    }
+    if (priceDialog) {
+        PricePaidDialog(entry.purchasePrice, {
+            viewModel.setPurchasePrice(it)
+            priceDialog = false
+        }, { priceDialog = false })
     }
     if (deleteDialog) {
         DeleteConfirmDialog(entry.title, {
@@ -200,15 +219,26 @@ fun ItemDetailScreen(
     ) {
         DetailTopBar(
             onBack,
-            caption = "${kind.singular} · ${entry.status.label}",
+            caption = entry.status.label,
             menu =
                 listOf(
                     MenuEntry("Modifier", onClick = onEdit),
                     MenuEntry("Changer le statut", onClick = { statusDialog = true }),
                 ) + photoMenu + MenuEntry("Supprimer", destructive = true, onClick = { deleteDialog = true }),
+            onCaption = { statusDialog = true },
         )
         val credits = listOf(entry.manufacturer.label, entry.subtype).filter { it.isNotBlank() && it != "Autres" }.joinToString(" · ")
-        DetailHeader(entry.title, entry.platform, entry.region, entry.details.regionVariant, entry.coverUrl, credits, fromIgdb = false)
+        DetailHeader(
+            entry.title,
+            entry.platform,
+            entry.region,
+            entry.details.regionVariant,
+            entry.coverUrl,
+            credits,
+            fromIgdb = false,
+            photoMenu = photoMenu,
+            hasPhoto = entry.hasPhoto,
+        )
         CopyPanel(
             entry.details,
             CopyPurchase(
@@ -218,6 +248,8 @@ fun ItemDetailScreen(
                 entry.valueSource == ValueSource.UsIndicative,
                 entry.addedAt,
             ),
+            onEditPrice = { priceDialog = true },
+            onComponents = viewModel::setComponents,
         )
         MarketSection(
             entry.quotes,
@@ -230,9 +262,6 @@ fun ItemDetailScreen(
             hasOwnValue = entry.valueSource == ValueSource.Manual,
             onEstimate = onEdit,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            VaultButton("Statut", { statusDialog = true }, Modifier.weight(1f), ButtonVariant.Secondary)
-            VaultButton("Modifier", onEdit, Modifier.weight(1f))
-        }
+        DetailButtons(entry.status == ItemStatus.WISHLIST, { viewModel.setStatus(ItemStatus.OWNED) }, onEdit)
     }
 }

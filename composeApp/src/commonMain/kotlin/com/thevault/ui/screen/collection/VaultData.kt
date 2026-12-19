@@ -96,6 +96,25 @@ class ItemActions(
     }
 
     /**
+     * Changes the price paid for an item.
+     *
+     * @param kind Item category.
+     * @param id Item identifier.
+     * @param price New price, null when unknown.
+     */
+    suspend fun setPurchasePrice(
+        kind: ItemKind,
+        id: String,
+        price: Double?,
+    ) {
+        when (kind) {
+            ItemKind.Game -> getGame(id)?.let { saveGame(it.copy(purchasePrice = price)) }
+            ItemKind.Console -> getConsole(id)?.let { saveConsole(it.copy(purchasePrice = price)) }
+            ItemKind.Accessory -> getAccessory(id)?.let { saveAccessory(it.copy(purchasePrice = price)) }
+        }
+    }
+
+    /**
      * Changes the status of an item.
      *
      * @param kind Item category.
