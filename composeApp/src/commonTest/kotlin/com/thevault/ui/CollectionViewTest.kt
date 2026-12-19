@@ -109,4 +109,11 @@ class CollectionViewTest {
         assertEquals(4, stats.purchases.missing)
         assertEquals(20.0, stats.purchases.invested)
     }
+
+    @Test
+    fun homeCountsItemsWithAValue() {
+        val home = buildHomeSummary(listOf(entry("a", value = 10.0), entry("b"), entry("c", status = ItemStatus.WISHLIST)))
+        assertEquals(1, home.valuedCount)
+        assertEquals(2, home.totalCount)
+    }
 }

@@ -31,7 +31,7 @@ import com.thevault.ui.component.ScreenHeader
 import com.thevault.ui.component.SearchField
 import com.thevault.ui.component.VaultChip
 import com.thevault.ui.component.VaultPullRefresh
-import com.thevault.ui.component.formatCount
+import com.thevault.ui.component.counted
 import com.thevault.ui.navigation.tabBarClearance
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -135,7 +135,7 @@ private fun CollectionHeader(
     searching: Boolean,
     onToggle: () -> Unit,
 ) {
-    ScreenHeader("Collection", eyebrow = "Coffre · ${formatCount(total.toLong())} objets") {
+    ScreenHeader("Collection", eyebrow = "Coffre · ${counted(total, "objet")}") {
         KeyButton(if (searching) Icons.Default.Close else Icons.Default.Search, "Rechercher", onToggle)
     }
 }

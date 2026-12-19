@@ -100,12 +100,7 @@ class AddViewModel(
     /** Opens the confirmation sheet with sensible defaults. */
     fun open(candidate: AddCandidate) {
         val owned = entries.value.owned()
-        val platform =
-            if (candidate.kind == ItemKind.Console) {
-                candidate.title
-            } else {
-                state.value.platform?.takeIf { it in candidate.platforms } ?: candidate.platforms.firstOrNull().orEmpty()
-            }
+        val platform = defaultPlatform(candidate, state.value.platform)
         state.update {
             it.copy(candidate = candidate, form = QuickAddForm(platform = platform, region = preferredRegion(owned)))
         }

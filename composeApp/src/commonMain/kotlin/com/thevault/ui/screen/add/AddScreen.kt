@@ -152,9 +152,12 @@ private fun ResultRow(
     viewModel: AddViewModel,
 ) {
     val platform = platformFilter ?: result.platformNames.firstOrNull().orEmpty()
+    val platforms = if (platformFilter != null) listOf(platformFilter) else result.platformNames
+    val shown = platforms.take(ROW_PLATFORMS).joinToString(", ") { shortPlatformName(it) }
+    val more = (platforms.size - ROW_PLATFORMS).takeIf { it > 0 }?.let { " +$it" }.orEmpty()
     val meta =
         listOfNotNull(
-            shortPlatformName(platform).ifBlank { null },
+            (shown + more).ifBlank { null },
             result.releaseYear?.toString(),
             result.developer,
         ).joinToString(" · ")
@@ -191,3 +194,5 @@ private fun LazyListScope.manualCandidate(
 }
 
 private const val MIN_QUERY_LENGTH = 3
+
+private const val ROW_PLATFORMS = 3

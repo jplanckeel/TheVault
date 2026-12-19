@@ -102,7 +102,7 @@ fun SectionHeader(
     action: String? = null,
     onAction: () -> Unit = {},
 ) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, style = Vault.type.displayM, color = Vault.colors.ink, modifier = Modifier.weight(1f))
         if (action != null) LinkText(action, onAction)
     }

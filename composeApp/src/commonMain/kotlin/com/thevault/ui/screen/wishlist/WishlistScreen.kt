@@ -27,6 +27,7 @@ import com.thevault.ui.component.PriceDelta
 import com.thevault.ui.component.ScreenHeader
 import com.thevault.ui.component.SectionHeader
 import com.thevault.ui.component.StatusLed
+import com.thevault.ui.component.counted
 import com.thevault.ui.component.formatEuro
 import com.thevault.ui.component.formatEuroOrDash
 import com.thevault.ui.component.formatLabel
@@ -54,7 +55,7 @@ fun WishlistScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            ScreenHeader("Envies", eyebrow = "${state.watched.size} objets · cote ${formatEuro(state.total)}") {
+            ScreenHeader("Envies", eyebrow = "${counted(state.watched.size, "objet")} · cote ${formatEuro(state.total)}") {
                 KeyButton(Icons.AutoMirrored.Filled.Sort, "Trier : ${state.sort.label}", viewModel::onSortToggled)
             }
         }

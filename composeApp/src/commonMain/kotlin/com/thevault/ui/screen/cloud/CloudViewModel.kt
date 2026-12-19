@@ -14,6 +14,7 @@ import com.thevault.domain.usecase.EditShareUseCase
 import com.thevault.domain.usecase.RestoreVaultUseCase
 import com.thevault.domain.usecase.ShareLinksUseCase
 import com.thevault.domain.usecase.SignInUseCase
+import com.thevault.ui.component.counted
 import com.thevault.ui.screen.collection.VaultEntriesSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -110,7 +111,8 @@ class CloudViewModel(
     fun dismissShrink() = state.update { it.copy(shrink = null, message = "Sauvegarde annulée.", error = false) }
 
     /** Restores the current backup, or the saved [version]. */
-    fun restoreNow(version: Long? = null) = run("Restauration…") { restore(version).map { "$it objets restaurés." } }
+    fun restoreNow(version: Long? = null) =
+        run("Restauration…") { restore(version).map { "${counted(it, "objet")} restauré${if (it > 1) "s" else ""}." } }
 
     /** Loads the backups saved on the account. */
     fun loadVersions() {

@@ -22,6 +22,7 @@ import com.thevault.ui.component.Meter
 import com.thevault.ui.component.Panel
 import com.thevault.ui.component.PriceDelta
 import com.thevault.ui.component.color
+import com.thevault.ui.component.counted
 import com.thevault.ui.component.formatEuro
 import com.thevault.ui.component.shortPlatformName
 import com.thevault.ui.screen.collection.MonthSpend
@@ -72,7 +73,7 @@ internal fun Months(months: List<MonthSpend>) {
     val total = months.sumOf { it.spent }
     val count = months.sumOf { it.count }
     Panel(Modifier.fillMaxWidth()) {
-        Engrave("Achats sur 12 mois · $count objets · ${formatEuro(total)}")
+        Engrave("Achats sur 12 mois · ${counted(count, "objet")} · ${formatEuro(total)}")
         Row(
             Modifier
                 .padding(top = 14.dp)

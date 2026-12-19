@@ -104,7 +104,7 @@ fun QuickAddSheet(
             SheetHeader(candidate, form)
             if (alreadyOwned > 0) {
                 StatusLed(
-                    LedColor.Power,
+                    LedColor.Sync,
                     label = if (alreadyOwned > 1) "Déjà $alreadyOwned exemplaires dans le coffre" else "Déjà dans le coffre",
                 )
             }
@@ -122,7 +122,7 @@ fun QuickAddSheet(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 suffix = "€",
             )
-            SaveButtons(candidate, actions)
+            SaveButtons(candidate, ready = form.platform.isNotBlank() || candidate.platforms.isEmpty(), actions)
         }
     }
 }
@@ -145,15 +145,22 @@ private fun ConditionAndRegion(
 @Composable
 private fun ColumnScope.SaveButtons(
     candidate: AddCandidate,
+    ready: Boolean,
     actions: QuickAddActions,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         VaultButton("Envie", {
             actions.onSave(ItemStatus.WISHLIST, false)
-        }, Modifier.weight(1f), ButtonVariant.Secondary, icon = Icons.Default.FavoriteBorder)
-        VaultButton("Ajouter", { actions.onSave(ItemStatus.OWNED, false) }, Modifier.weight(1.6f), icon = Icons.Default.Inventory2)
+        }, Modifier.weight(1f), ButtonVariant.Secondary, icon = Icons.Default.FavoriteBorder, enabled = ready)
+        VaultButton(
+            "Ajouter",
+            { actions.onSave(ItemStatus.OWNED, false) },
+            Modifier.weight(1.6f),
+            icon = Icons.Default.Inventory2,
+            enabled = ready,
+        )
     }
-    if (candidate.kind == ItemKind.Game) {
+    if (candidate.kind == ItemKind.Game && ready) {
         LinkText(
             "Ajouter puis compléter la fiche",
             { actions.onSave(ItemStatus.OWNED, true) },
@@ -197,6 +204,9 @@ private fun PlatformChoice(
     onFormChange: (QuickAddForm) -> Unit,
 ) {
     Engrave(if (candidate.kind == ItemKind.Accessory) "Console compatible" else "Plateforme")
+    if (form.platform.isBlank()) {
+        Text("Sur quelle plateforme est ton exemplaire ?", style = Vault.type.caption, color = Vault.colors.inkMuted)
+    }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(candidate.platforms) { p -> VaultChip(shortPlatformName(p), form.platform == p, { onFormChange(form.copy(platform = p)) }) }
     }

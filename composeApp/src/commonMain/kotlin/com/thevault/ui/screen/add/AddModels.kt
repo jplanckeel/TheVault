@@ -93,3 +93,19 @@ fun cibShare(entries: List<CollectionEntry>): Int? {
 fun String.toAmount(): Double? = trim().replace(',', '.').replace(" ", "").toDoubleOrNull()
 
 private const val PERCENT = 100
+
+/**
+ * Platform preselected in the quick-add sheet: the console itself, the result filter, or the only
+ * candidate. IGDB lists platforms in no useful order (a 3DS re-release before the GBA original), so
+ * with several the user picks the one of their copy instead of inheriting the first (empty result).
+ */
+fun defaultPlatform(
+    candidate: AddCandidate,
+    filter: String?,
+): String =
+    when {
+        candidate.kind == ItemKind.Console -> candidate.title
+        filter != null && filter in candidate.platforms -> filter
+        candidate.kind == ItemKind.Accessory -> candidate.platforms.firstOrNull().orEmpty()
+        else -> candidate.platforms.singleOrNull().orEmpty()
+    }

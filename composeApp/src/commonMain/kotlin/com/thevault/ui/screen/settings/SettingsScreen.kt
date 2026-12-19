@@ -38,6 +38,7 @@ import com.thevault.ui.component.SegmentedControl
 import com.thevault.ui.component.StatusLed
 import com.thevault.ui.component.VaultButton
 import com.thevault.ui.component.VaultChip
+import com.thevault.ui.component.counted
 import com.thevault.ui.theme.ThemeMode
 import com.thevault.ui.theme.Vault
 import kotlinx.coroutines.delay
@@ -77,7 +78,7 @@ fun SettingsScreen(
         ) {
             SyncContent(state, sync, viewModel)
         }
-        Section("Import / export CSV", "Importe un export GameEye (réimporter met à jour sans doublon) ou sauvegarde ta collection.") {
+        Section("Import / export CSV", "Importe un export Gameye (réimporter met à jour sans doublon) ou sauvegarde ta collection.") {
             CsvImportExportSection(onImport = viewModel::importCsv, exportContent = viewModel::exportCsv)
         }
         Section(
@@ -98,8 +99,8 @@ private fun SyncContent(
     val (led, text) =
         when {
             sync.running -> LedColor.Indigo to "Envoi en cours…"
-            state.pending == 0 -> LedColor.Sync to "${state.total} objets synchronisés"
-            else -> LedColor.Power to "${state.pending} objets en attente d'envoi"
+            state.pending == 0 -> LedColor.Sync to "${counted(state.total, "objet")} synchronisé${if (state.total > 1) "s" else ""}"
+            else -> LedColor.Power to "${counted(state.pending, "objet")} en attente d'envoi"
         }
     StatusLed(led, label = text, blink = sync.running)
     VaultButton(
@@ -115,7 +116,7 @@ private fun SyncContent(
 @Composable
 private fun ValuationContent(split: ValuationSplit) {
     ValuationRow("Cote eBay PAL", split.ebay, LedColor.Sync)
-    ValuationRow("Cote US indicative (Gameye)", split.usIndicative, LedColor.Power)
+    ValuationRow("Cote US indicative (Gameye)", split.usIndicative, LedColor.Off)
     ValuationRow("Valeur saisie", split.manual, LedColor.Indigo)
     ValuationRow("Sans valeur", split.none, null)
     if (split.usIndicative > 0) {

@@ -48,14 +48,7 @@ internal fun ValueCard(
             }
         }
         Text(formatEuro(summary.totalValue), style = Vault.type.displayXl, color = c.ink, modifier = Modifier.padding(top = 12.dp))
-        if (summary.indicativeValue > 0.0) {
-            Text(
-                "dont ${formatEuro(summary.indicativeValue)} en cote US indicative (import Gameye)",
-                style = Vault.type.caption,
-                color = c.inkMuted,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
+        ValueNotes(summary)
         val change = state.change
         val first = state.points.firstOrNull()
         if (change != null && first != null && change != 0.0) {
@@ -72,6 +65,29 @@ internal fun ValueCard(
     }
 }
 
+/** What the total leaves out: unvalued items, and the part that is only a US indicative price. */
+@Composable
+private fun ValueNotes(summary: HomeSummary) {
+    val c = Vault.colors
+    if (summary.valuedCount < summary.totalCount) {
+        Text(
+            "Valeur de ${summary.valuedCount} objet${plural(summary.valuedCount)} sur ${summary.totalCount} : " +
+                "les autres n'ont encore ni cote ni valeur saisie.",
+            style = Vault.type.caption,
+            color = c.inkMuted,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+    if (summary.indicativeValue > 0.0) {
+        Text(
+            "dont ${formatEuro(summary.indicativeValue)} en cote US indicative (import Gameye)",
+            style = Vault.type.caption,
+            color = c.inkMuted,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
 @Composable
 private fun ChartScreen(state: HomeUiState) {
     val c = Vault.colors
@@ -83,7 +99,7 @@ private fun ChartScreen(state: HomeUiState) {
             .padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
     ) {
         if (state.points.size >= 2) {
-            Sparkline(state.points)
+            Sparkline(state.points, positions = state.positions)
         } else {
             Text(
                 "La courbe se dessine jour après jour : reviens demain pour voir l'évolution.",
@@ -95,6 +111,8 @@ private fun ChartScreen(state: HomeUiState) {
         }
     }
 }
+
+private fun plural(n: Int) = if (n > 1) "s" else ""
 
 private val STALE = kotlin.time.Duration.parse("7d")
 private const val PERCENT = 100.0

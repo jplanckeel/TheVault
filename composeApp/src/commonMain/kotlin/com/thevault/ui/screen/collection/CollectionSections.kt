@@ -23,6 +23,7 @@ import com.thevault.ui.component.PlatformTile
 import com.thevault.ui.component.PriceDelta
 import com.thevault.ui.component.VaultChip
 import com.thevault.ui.component.color
+import com.thevault.ui.component.counted
 import com.thevault.ui.component.formatEuro
 import com.thevault.ui.component.formatWholePercent
 import com.thevault.ui.component.gameCount
@@ -54,7 +55,7 @@ internal fun LazyGridScope.gamesSection(
     }
     fullWidth {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Engrave("${state.platforms.size} plateformes · ${formatEuro(total.value)}", Modifier.weight(1f))
+            Engrave("${counted(state.platforms.size, "plateforme")} · ${formatEuro(total.value)}", Modifier.weight(1f))
             LinkText("⇅ ${state.filters.platformSort.label}", viewModel::onPlatformSortToggled)
         }
     }
@@ -72,7 +73,7 @@ private fun PlatformRow(
 ) {
     PlatformTile(
         name = shortPlatformName(p.platform),
-        meta = "${p.manufacturer.label} · ${gameCount(p.count)}",
+        meta = "${p.manufacturer.label} · ${gameCount(p.count)}" + if (totalGames > p.count) " sur $totalGames" else "",
         band = p.manufacturer.color,
         value = if (p.value > 0.0) formatEuro(p.value) else "—",
         onClick = { onOpen(p.platform) },
