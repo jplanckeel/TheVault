@@ -2,7 +2,6 @@ package com.thevault.ui.screen.gamedetail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,10 +23,10 @@ import androidx.compose.ui.unit.dp
 import com.thevault.domain.model.Edition
 import com.thevault.domain.model.Game
 import com.thevault.domain.model.ItemStatus
-import com.thevault.ui.component.ButtonVariant
 import com.thevault.ui.component.CopyPanel
 import com.thevault.ui.component.CopyPurchase
 import com.thevault.ui.component.DeleteConfirmDialog
+import com.thevault.ui.component.DetailButtons
 import com.thevault.ui.component.DetailHeader
 import com.thevault.ui.component.DetailTopBar
 import com.thevault.ui.component.Engrave
@@ -37,7 +36,6 @@ import com.thevault.ui.component.MenuEntry
 import com.thevault.ui.component.Panel
 import com.thevault.ui.component.PricePaidDialog
 import com.thevault.ui.component.StatusDialog
-import com.thevault.ui.component.VaultButton
 import com.thevault.ui.component.chartReference
 import com.thevault.ui.component.label
 import com.thevault.ui.component.needsDetails
@@ -156,23 +154,6 @@ private fun NotesPanel(notes: String?) {
     Panel(Modifier.fillMaxWidth()) {
         Engrave("Notes")
         Text(notes, style = Vault.type.body, color = Vault.colors.ink, modifier = Modifier.padding(top = 8.dp))
-    }
-}
-
-@Composable
-private fun DetailButtons(
-    wish: Boolean,
-    onOwned: () -> Unit,
-    onEdit: () -> Unit,
-) {
-    // Status, price, parts and photo change in place: one button is left for the rest.
-    if (wish) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            VaultButton("Modifier la fiche", onEdit, Modifier.weight(1f), ButtonVariant.Secondary)
-            VaultButton("Je l'ai !", onOwned, Modifier.weight(1f))
-        }
-    } else {
-        VaultButton("Modifier la fiche", onEdit, Modifier.fillMaxWidth(), ButtonVariant.Secondary)
     }
 }
 

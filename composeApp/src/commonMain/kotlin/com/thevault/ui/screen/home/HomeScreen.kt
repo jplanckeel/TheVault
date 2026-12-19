@@ -101,7 +101,7 @@ fun HomeContent(
                     item { Highlights(if (risers) "Plus fortes hausses" else "Pièces maîtresses", cards, actions, actions.onOpenRisers) }
                 }
                 if (summary.recent.isNotEmpty()) {
-                    item { Highlights("Derniers ajouts", summary.recent, actions) { actions.onOpenCollection(ItemKind.Game) } }
+                    item { Highlights("Derniers ajouts", summary.recent, actions, onAll = null) }
                 }
             }
         }
@@ -149,10 +149,10 @@ private fun Highlights(
     title: String,
     entries: List<CollectionEntry>,
     actions: HomeActions,
-    onAll: () -> Unit,
+    onAll: (() -> Unit)?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeader(title, action = "Tout voir", onAction = onAll)
+        SectionHeader(title, action = onAll?.let { "Tout voir" }, onAction = onAll ?: {})
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             entries.forEach { entry -> CollectionCard(entry.card, { actions.onEntryClick(entry) }, Modifier.weight(1f)) }
             repeat(HIGHLIGHTS - entries.size) { Box(Modifier.weight(1f)) }

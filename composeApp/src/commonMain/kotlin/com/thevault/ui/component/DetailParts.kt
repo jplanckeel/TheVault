@@ -115,3 +115,27 @@ val PriceGrade.label: String
         }
 
 private const val LONG_TITLE = 28
+
+/**
+ * Bottom of a detail page. Status, price, parts and photo change in place, so one button is left
+ * for the rest of the sheet; a wish also gets « Je l'ai ! ».
+ *
+ * @param wish Whether the item is on the wishlist.
+ * @param onOwned Marks the wish as owned.
+ * @param onEdit Opens the form.
+ */
+@Composable
+internal fun DetailButtons(
+    wish: Boolean,
+    onOwned: () -> Unit,
+    onEdit: () -> Unit,
+) {
+    if (wish) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            VaultButton("Modifier la fiche", onEdit, Modifier.weight(1f), ButtonVariant.Secondary)
+            VaultButton("Je l'ai !", onOwned, Modifier.weight(1f))
+        }
+    } else {
+        VaultButton("Modifier la fiche", onEdit, Modifier.fillMaxWidth(), ButtonVariant.Secondary)
+    }
+}
