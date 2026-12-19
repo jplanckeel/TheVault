@@ -128,7 +128,7 @@ class SettingsViewModel(
         }
     }
 
-    /** Imports a CSV export (GameEye format). */
+    /** Imports a CSV export (Gameye format). */
     fun importCsv(content: String) {
         state.update { it.copy(isImporting = true, message = SettingsMessage("Import en cours…", MessageTone.Info)) }
         viewModelScope.launch {

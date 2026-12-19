@@ -17,6 +17,7 @@ import com.thevault.ui.component.ButtonVariant
 import com.thevault.ui.component.Engrave
 import com.thevault.ui.component.LinkText
 import com.thevault.ui.component.VaultButton
+import com.thevault.ui.component.counted
 import com.thevault.ui.theme.Vault
 import com.thevault.ui.theme.VaultRadius
 import kotlinx.datetime.TimeZone
@@ -42,7 +43,7 @@ fun BackupHistory(
         versions.forEach { v ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "${formatBackupTime(v.createdAt)} · ${v.itemCount} objets",
+                    "${formatBackupTime(v.createdAt)} · ${counted(v.itemCount, "objet")}",
                     style = Vault.type.body,
                     color = Vault.colors.ink,
                     modifier = Modifier.weight(1f),

@@ -104,7 +104,7 @@ fun QuickAddSheet(
             SheetHeader(candidate, form)
             if (alreadyOwned > 0) {
                 StatusLed(
-                    LedColor.Power,
+                    LedColor.Sync,
                     label = if (alreadyOwned > 1) "Déjà $alreadyOwned exemplaires dans le coffre" else "Déjà dans le coffre",
                 )
             }

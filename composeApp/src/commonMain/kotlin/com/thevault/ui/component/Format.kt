@@ -47,6 +47,17 @@ fun formatEuro(
 /** Game count with French agreement: "1 jeu", "3 jeux". */
 fun gameCount(count: Int): String = "$count ${gameNoun(count)}"
 
+/**
+ * Count with French agreement, singular up to one: "0 objet", "1 objet", "2 objets".
+ *
+ * @param count Number of things.
+ * @param noun Singular noun; the plural adds an "s".
+ */
+fun counted(
+    count: Int,
+    noun: String,
+): String = "${formatCount(count.toLong())} $noun${if (count > 1) "s" else ""}"
+
 /** "jeu" or "jeux" depending on [count]. */
 fun gameNoun(count: Int): String = if (count > 1) "jeux" else "jeu"
 
