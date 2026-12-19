@@ -116,4 +116,13 @@ class CollectionViewTest {
         assertEquals(1, home.valuedCount)
         assertEquals(2, home.totalCount)
     }
+
+    @Test
+    fun recentItemsAreNewestFirst() {
+        val home =
+            buildHomeSummary(
+                listOf(entry("old", date = LocalDate(2024, 1, 1)), entry("new", date = LocalDate(2026, 1, 1)), entry("none")),
+            )
+        assertEquals(listOf("new", "old"), home.recent.map { it.id })
+    }
 }
