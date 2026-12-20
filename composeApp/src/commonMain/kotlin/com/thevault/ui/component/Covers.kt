@@ -23,7 +23,10 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -44,7 +47,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.AsyncImage
 import com.thevault.domain.model.Components
 import com.thevault.ui.theme.OverlayColors
 import com.thevault.ui.theme.Vault
@@ -137,16 +140,19 @@ fun GameCover(
             .clip(shape)
             .background(Vault.colors.coverBlank),
     ) {
-        if (url.isNullOrBlank()) {
+        // AsyncImage, not SubcomposeAsyncImage: a subcomposition per cover made every grid and
+        // row of covers stutter while scrolling.
+        var failed by remember(url) { mutableStateOf(false) }
+        if (url.isNullOrBlank() || failed) {
             CoverPlaceholder(title, size)
         } else {
-            SubcomposeAsyncImage(
+            AsyncImage(
                 model = url,
                 contentDescription = "Jaquette : $title",
                 contentScale = ContentScale.Crop,
-                colorFilter = if (missing) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
+                colorFilter = if (missing) GREYSCALE else null,
                 modifier = Modifier.fillMaxSize(),
-                error = { CoverPlaceholder(title, size) },
+                onError = { failed = true },
             )
         }
         Box(Modifier.fillMaxWidth().height(size.band).background(platformColor(platform)))
@@ -297,3 +303,5 @@ fun CollectionCard(
 private const val COVER_RATIO = 3f / 4f
 private const val MISSING_ALPHA = 0.45f
 private const val TITLE_LINE_HEIGHT = 1.15f
+
+private val GREYSCALE = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
