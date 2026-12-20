@@ -50,10 +50,12 @@ import com.thevault.ui.screen.collection.ValueSource
 import com.thevault.ui.screen.collection.VaultEntriesSource
 import com.thevault.ui.screen.collection.localHistory
 import com.thevault.ui.screen.collection.mergeHistory
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -102,6 +104,7 @@ class ItemDetailViewModel(
                     ),
             )
         }.combine(remoteHistory) { s, remote -> s.copy(history = mergeHistory(remote, s.history)) }
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ItemDetailUiState())
 
     /** Shows the item [id] of [kind] and loads its price history. */

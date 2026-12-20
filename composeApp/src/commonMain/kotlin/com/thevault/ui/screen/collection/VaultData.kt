@@ -16,8 +16,14 @@ import com.thevault.domain.usecase.ObserveQuotesUseCase
 import com.thevault.domain.usecase.SaveAccessoryUseCase
 import com.thevault.domain.usecase.SaveConsoleUseCase
 import com.thevault.domain.usecase.SaveGameUseCase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.shareIn
 
 /**
  * Every game, console and accessory as a single list of [CollectionEntry].
@@ -28,6 +34,7 @@ import kotlinx.coroutines.flow.combine
  * @param observeQuotes Cached eBay quotes.
  * @param observeSnapshots Price history and imported US prices.
  * @param observePhotos Photos of the copies, shown instead of the catalogue cover.
+ * @param scope Scope that keeps the shared list alive while screens observe it.
  */
 @Suppress("LongParameterList")
 class VaultEntriesSource(
@@ -37,14 +44,24 @@ class VaultEntriesSource(
     private val observeQuotes: ObserveQuotesUseCase,
     private val observeSnapshots: ObservePriceSnapshotsUseCase,
     private val observePhotos: ObserveItemPhotosUseCase,
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
-    /** All entries, whatever their status, valued with the eBay quotes and imported US prices. */
-    fun entries(): Flow<List<CollectionEntry>> =
+    // Built once for every screen, off the main thread: merging quotes, price history and photos
+    // into hundreds of entries on each database change used to block scrolling.
+    private val shared: Flow<List<CollectionEntry>> =
         combine(observeGames(), observeConsoles(), observeAccessories(), observeQuotes(), observeSnapshots()) { g, c, a, quotes, snaps ->
             (g.map { it.toEntry() } + c.map { it.toEntry() } + a.map { it.toEntry() }).withMarket(quotes, snaps)
         }.combine(observePhotos()) { entries, photos ->
             if (photos.isEmpty()) entries else entries.map { e -> photos[e.id]?.let { e.copy(coverUrl = it, hasPhoto = true) } ?: e }
-        }
+        }.flowOn(Dispatchers.Default)
+            .shareIn(scope, SharingStarted.WhileSubscribed(KEEP_ALIVE_MS), replay = 1)
+
+    /** All entries, whatever their status, valued with the eBay quotes and imported US prices. */
+    fun entries(): Flow<List<CollectionEntry>> = shared
+
+    private companion object {
+        const val KEEP_ALIVE_MS = 5_000L
+    }
 }
 
 /**

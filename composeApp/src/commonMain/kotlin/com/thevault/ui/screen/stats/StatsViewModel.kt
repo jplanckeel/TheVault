@@ -2,6 +2,7 @@ package com.thevault.ui.screen.stats
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thevault.ui.screen.collection.CollectionEntry
 import com.thevault.ui.screen.collection.MonthSpend
 import com.thevault.ui.screen.collection.StatsSummary
 import com.thevault.ui.screen.collection.VaultEntriesSource
@@ -9,8 +10,10 @@ import com.thevault.ui.screen.collection.buildStatsSummary
 import com.thevault.ui.screen.collection.owned
 import com.thevault.ui.screen.collection.purchasesByMonth
 import com.thevault.ui.screen.collection.regionSplit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.TimeZone
@@ -38,13 +41,17 @@ class StatsViewModel(
     val state: StateFlow<StatsUiState?> =
         source
             .entries()
-            .map { all ->
-                val owned = all.owned()
-                val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-                StatsUiState(buildStatsSummary(all), purchasesByMonth(owned, today), regionSplit(owned))
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+            .map(::statsState)
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
     }
+}
+
+private fun statsState(all: List<CollectionEntry>): StatsUiState {
+    val owned = all.owned()
+    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    return StatsUiState(buildStatsSummary(all), purchasesByMonth(owned, today), regionSplit(owned))
 }

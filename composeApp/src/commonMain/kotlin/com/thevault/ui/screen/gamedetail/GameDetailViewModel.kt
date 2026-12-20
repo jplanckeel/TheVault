@@ -22,10 +22,12 @@ import com.thevault.ui.screen.collection.localHistory
 import com.thevault.ui.screen.collection.mergeHistory
 import com.thevault.ui.screen.collection.quoteFor
 import com.thevault.ui.screen.collection.usPriceFor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -97,6 +99,7 @@ class GameDetailViewModel(
         }.combine(history) { s, remote -> s.copy(history = mergeHistory(remote, s.history)) }
             .combine(deleted) { s, d -> s.copy(isDeleted = d) }
             .combine(photos.observe()) { s, p -> s.copy(photo = s.game?.id?.let(p::get)) }
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), GameDetailUiState())
 
     /** Shows the game [gameId] and loads its price history. */

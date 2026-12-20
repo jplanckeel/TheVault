@@ -7,10 +7,12 @@ import com.thevault.domain.model.priceGrade
 import com.thevault.ui.screen.collection.CollectionEntry
 import com.thevault.ui.screen.collection.VaultEntriesSource
 import com.thevault.ui.screen.collection.totalValue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -97,6 +99,7 @@ class WishlistViewModel(
     /** Observable UI state. */
     val uiState: StateFlow<WishlistUiState> =
         combine(source.entries(), sort) { all, s -> buildWishlist(all, s) }
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), WishlistUiState())
 
     /** Cycles the order. */
