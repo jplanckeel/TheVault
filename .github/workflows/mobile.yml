@@ -57,3 +57,7 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew :androidApp:assembleDebug --console=plain
+
+      # Release code (R8) signed with the debug key: catches keep-rule crashes before a release.
+      - name: Build optimized APK (R8)
+        run: ./gradlew :androidApp:assembleProfile --console=plain
