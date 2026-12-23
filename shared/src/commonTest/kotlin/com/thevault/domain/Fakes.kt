@@ -159,10 +159,18 @@ class FakeVault : VaultRepository {
 
     override suspend fun logout() = Unit
 
+    var renewal: Result<Unit> = Result.success(Unit)
+    var uploadError: Exception? = null
+    var uploads = 0
+
+    override suspend fun renewSession() = renewal
+
     override suspend fun upload(
         content: VaultContent,
         force: Boolean,
     ): Result<String> {
+        uploadError?.let { return Result.failure(it) }
+        uploads++
         stored = content
         return Result.success("now")
     }

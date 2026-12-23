@@ -7,11 +7,14 @@ import com.thevault.data.remote.dto.ShareDto
 import com.thevault.data.remote.dto.ShareRequestDto
 import com.thevault.domain.model.Account
 import com.thevault.domain.model.BackupVersion
+import com.thevault.domain.model.SessionExpiredException
 import com.thevault.domain.model.ShareLink
 import com.thevault.domain.model.ShareScope
 import com.thevault.domain.model.VaultContent
 import com.thevault.domain.repository.SettingsRepository
 import com.thevault.domain.repository.VaultRepository
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -48,6 +51,13 @@ class VaultRepositoryImpl(
             Account(response.user.email, response.user.name)
         }
 
+    override suspend fun renewSession(): Result<Unit> =
+        authenticated { token ->
+            val fresh = remote.refresh(token).token
+            // Signed out in the meantime: do not bring the session back.
+            if (settings.get(KEY_TOKEN) == token) settings.set(KEY_TOKEN, fresh)
+        }
+
     override suspend fun logout() {
         settings.set(KEY_TOKEN, "")
     }
@@ -55,31 +65,47 @@ class VaultRepositoryImpl(
     override suspend fun upload(
         content: VaultContent,
         force: Boolean,
-    ): Result<String> = attempt { remote.putBackup(token(), content.toDto(clock.now().toString()), force).updatedAt }
+    ): Result<String> = authenticated { token -> remote.putBackup(token, content.toDto(clock.now().toString()), force).updatedAt }
 
-    override suspend fun download(version: Long?): Result<VaultContent> = attempt { remote.getBackup(token(), version).toDomain() }
+    override suspend fun download(version: Long?): Result<VaultContent> =
+        authenticated { token -> remote.getBackup(token, version).toDomain() }
 
     override suspend fun backupVersions(): Result<List<BackupVersion>> =
-        attempt { remote.backupVersions(token()).map { BackupVersion(it.id, it.itemCount, it.createdAt) } }
+        authenticated { token -> remote.backupVersions(token).map { BackupVersion(it.id, it.itemCount, it.createdAt) } }
 
-    override suspend fun shares(): Result<List<ShareLink>> = attempt { remote.listShares(token()).mapNotNull { it.toDomain() } }
+    override suspend fun shares(): Result<List<ShareLink>> =
+        authenticated { token -> remote.listShares(token).mapNotNull { it.toDomain() } }
 
     override suspend fun createShare(
         scope: ShareScope,
         title: String,
         hidePrices: Boolean,
     ): Result<ShareLink> =
-        attempt {
-            requireNotNull(remote.createShare(token(), ShareRequestDto(scope.key, title.trim(), hidePrices)).toDomain())
+        authenticated { token ->
+            requireNotNull(remote.createShare(token, ShareRequestDto(scope.key, title.trim(), hidePrices)).toDomain())
         }
 
-    override suspend fun revokeShare(token: String): Result<Unit> = attempt { remote.revokeShare(token(), token) }
+    override suspend fun revokeShare(token: String): Result<Unit> = authenticated { session -> remote.revokeShare(session, token) }
 
     private suspend fun token(): String = requireNotNull(settings.get(KEY_TOKEN)?.takeIf { it.isNotBlank() }) { "Non connecté" }
 
     private fun ShareDto.toDomain(): ShareLink? {
         val s = ShareScope.entries.find { it.key == scope } ?: return null
         return ShareLink(token, s, title, hidePrices, "$webOrigin/share/$token")
+    }
+
+    /** Runs [block] with the session token; signs out when the server says the session is over. */
+    private suspend fun <T> authenticated(block: suspend (String) -> T): Result<T> {
+        val token = attempt { token() }.getOrElse { return Result.failure(it) }
+        val result = attempt { block(token) }
+        val error = result.exceptionOrNull()
+        val expired =
+            error is SessionExpiredException ||
+                error is ClientRequestException &&
+                error.response.status == HttpStatusCode.Unauthorized
+        if (!expired) return result
+        if (settings.get(KEY_TOKEN) == token) logout()
+        return Result.failure(SessionExpiredException())
     }
 
     @Suppress("TooGenericExceptionCaught")

@@ -9,6 +9,7 @@ import com.thevault.data.remote.dto.ShareDto
 import com.thevault.data.remote.dto.ShareRequestDto
 import com.thevault.data.remote.dto.VaultBackupDto
 import com.thevault.domain.model.BackupShrinkException
+import com.thevault.domain.model.SessionExpiredException
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.expectSuccess
@@ -32,6 +33,9 @@ interface VaultRemoteDataSource {
         email: String,
         password: String,
     ): LoginResponseDto
+
+    /** Swaps a valid [token] for a fresh one. */
+    suspend fun refresh(token: String): LoginResponseDto
 
     /**
      * Stores the backup of the signed-in account.
@@ -96,6 +100,8 @@ class TheVaultBoVaultDataSource(
                 setBody(LoginRequestDto(email.trim(), password))
             }.body()
 
+    override suspend fun refresh(token: String): LoginResponseDto = httpClient.post("$baseUrl/auth/refresh") { json(token) }.body()
+
     override suspend fun putBackup(
         token: String,
         backup: VaultBackupDto,
@@ -112,6 +118,7 @@ class TheVaultBoVaultDataSource(
             val conflict = response.body<BackupConflictDto>()
             throw BackupShrinkException(conflict.currentCount, conflict.newCount)
         }
+        if (response.status == HttpStatusCode.Unauthorized) throw SessionExpiredException()
         if (!response.status.isSuccess()) throw IllegalStateException("Sauvegarde refusée (${response.status.value})")
         return response.body()
     }

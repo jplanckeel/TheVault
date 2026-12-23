@@ -70,16 +70,16 @@ class BackupVaultUseCase(
     suspend operator fun invoke(
         values: Map<String, Double?>,
         force: Boolean = false,
-    ): Result<String> =
-        repository.upload(
-            VaultContent(
-                games.observeAll().first(),
-                consoles.observeAll().first(),
-                accessories.observeAll().first(),
-                sets.observe().first(),
-                values,
-            ),
-            force,
+    ): Result<String> = repository.upload(content(values), force)
+
+    /** Everything a backup holds now, with the effective [values]. */
+    suspend fun content(values: Map<String, Double?>): VaultContent =
+        VaultContent(
+            games.observeAll().first(),
+            consoles.observeAll().first(),
+            accessories.observeAll().first(),
+            sets.observe().first(),
+            values,
         )
 }
 

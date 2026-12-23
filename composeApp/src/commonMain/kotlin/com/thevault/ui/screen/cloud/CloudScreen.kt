@@ -187,6 +187,7 @@ private fun SignedIn(
                 enabled = !state.busy,
             )
         }
+        AutoBackupSetting(viewModel)
         BackupHistory(state.versions, enabled = !state.busy) { viewModel.restoreNow(it) }
     }
     state.shrink?.let { ShrinkConfirmDialog(it, viewModel::confirmShrink, viewModel::dismissShrink) }
