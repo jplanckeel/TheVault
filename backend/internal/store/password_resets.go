@@ -20,6 +20,9 @@ type PasswordResetStore interface {
 	// ConsumeReset sets the new password of the link's user and uses up every pending
 	// link of that user. Returns ErrResetInvalid when the link cannot be used.
 	ConsumeReset(ctx context.Context, tokenHash, passwordHash string) (User, error)
+	// ResetSince reports whether the password of userID was reset after since (whole seconds,
+	// the precision of the session tokens).
+	ResetSince(ctx context.Context, userID string, since time.Time) (bool, error)
 }
 
 // PostgresPasswordResetStore implements PasswordResetStore.
@@ -77,6 +80,18 @@ func (s *PostgresPasswordResetStore) ConsumeReset(ctx context.Context, tokenHash
 		return User{}, fmt.Errorf("commit: %w", err)
 	}
 	return u, nil
+}
+
+// ResetSince reads the used links: using one is the only way to change a password.
+func (s *PostgresPasswordResetStore) ResetSince(ctx context.Context, userID string, since time.Time) (bool, error) {
+	var reset bool
+	err := s.pool.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM password_resets WHERE user_id = $1 AND date_trunc('second', used_at) > $2)`,
+		userID, since).Scan(&reset)
+	if err != nil {
+		return false, fmt.Errorf("reset since: %w", err)
+	}
+	return reset, nil
 }
 
 var _ PasswordResetStore = (*PostgresPasswordResetStore)(nil)

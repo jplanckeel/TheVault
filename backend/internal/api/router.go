@@ -119,6 +119,7 @@ func NewRouter(
 			r.Group(func(r chi.Router) {
 				r.Use(UserAuthMiddleware)
 				r.Get("/auth/me", uah.Me)
+				r.With(authLimit.Middleware).Post("/auth/refresh", uah.Refresh)
 				r.Post("/collection", uch.AddItem)
 				r.Delete("/collection/{itemId}", uch.RemoveItem)
 				r.Get("/collection", uch.ListCollection)

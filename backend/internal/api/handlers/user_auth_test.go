@@ -88,6 +88,11 @@ func TestLogin_TrimsEmailAndGrantsAdmin(t *testing.T) {
 type memResets struct {
 	users *memUsers
 	links map[string]string // token hash → user id
+	reset time.Time         // last password reset
+}
+
+func (m *memResets) ResetSince(_ context.Context, _ string, since time.Time) (bool, error) {
+	return m.reset.After(since), nil
 }
 
 func (m *memResets) CreateReset(_ context.Context, userID, hash string, _ time.Time) error {
