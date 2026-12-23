@@ -2,10 +2,19 @@ package store
 
 import (
 	"context"
+	"errors"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+// ErrEmailTaken is returned when an account already uses the e-mail, whatever its letter case.
+var ErrEmailTaken = errors.New("email already registered")
+
+// uniqueViolation is the Postgres error code of a broken UNIQUE constraint.
+const uniqueViolation = "23505"
 
 // User represents a registered user.
 type User struct {
@@ -19,6 +28,7 @@ type User struct {
 
 // UserStore defines persistence operations for users.
 type UserStore interface {
+	// Create adds an account. Returns ErrEmailTaken when the e-mail is used, in any letter case.
 	Create(ctx context.Context, email, passwordHash, name string) (User, error)
 	GetByEmail(ctx context.Context, email string) (User, error)
 	GetByID(ctx context.Context, id string) (User, error)
@@ -35,13 +45,21 @@ func NewUserStore(pool *pgxpool.Pool) *PostgresUserStore {
 	return &PostgresUserStore{pool: pool}
 }
 
+// Create stores the e-mail in lower case, so the UNIQUE constraint also stops two concurrent
+// sign-ups. The NOT EXISTS check covers older accounts stored with capitals.
 func (s *PostgresUserStore) Create(ctx context.Context, email, passwordHash, name string) (User, error) {
 	var u User
 	err := s.pool.QueryRow(ctx,
-		`INSERT INTO users (email, password_hash, name) VALUES ($1, $2, $3)
+		`INSERT INTO users (email, password_hash, name)
+		 SELECT lower($1::text), $2::text, $3::text
+		 WHERE NOT EXISTS (SELECT 1 FROM users WHERE lower(email) = lower($1::text))
 		 RETURNING id, email, password_hash, name, is_admin, created_at`,
 		email, passwordHash, name,
 	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.CreatedAt)
+	var pgErr *pgconn.PgError
+	if errors.Is(err, pgx.ErrNoRows) || (errors.As(err, &pgErr) && pgErr.Code == uniqueViolation) {
+		return User{}, ErrEmailTaken
+	}
 	return u, err
 }
 
