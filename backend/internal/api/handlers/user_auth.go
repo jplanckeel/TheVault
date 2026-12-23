@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -72,7 +73,7 @@ func (h *UserAuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 	user, err := h.users.Create(r.Context(), body.Email, string(hash), body.Name)
 	if err != nil {
-		if strings.Contains(err.Error(), "duplicate") || strings.Contains(err.Error(), "unique") {
+		if errors.Is(err, store.ErrEmailTaken) {
 			http.Error(w, "email already registered", http.StatusConflict)
 			return
 		}
