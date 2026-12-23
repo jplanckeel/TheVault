@@ -1,6 +1,7 @@
 package com.thevault
 
 import com.thevault.alerts.WishAlertWorker
+import com.thevault.backup.AutoBackupWorker
 import android.app.Application
 import com.thevault.di.androidModule
 import com.thevault.di.appModule
@@ -26,5 +27,6 @@ class TheVaultApp : Application() {
             )
         }
         WishAlertWorker.schedule(this)
+        AutoBackupWorker.schedule(this)
     }
 }

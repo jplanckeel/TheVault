@@ -80,3 +80,6 @@ class BackupShrinkException(
     val currentCount: Int,
     val newCount: Int,
 ) : Exception("La sauvegarde du serveur contient $currentCount objets, celle-ci $newCount.")
+
+/** The session is over (or was ended by a password reset): the user has to sign in again. */
+class SessionExpiredException : Exception("Session expirée, reconnecte-toi.")

@@ -2,6 +2,7 @@ package com.thevault.domain
 
 import com.thevault.data.remote.TheVaultBoVaultDataSource
 import com.thevault.data.repository.VaultRepositoryImpl
+import com.thevault.domain.model.SessionExpiredException
 import com.thevault.domain.model.ShareScope
 import com.thevault.domain.model.VaultContent
 import com.thevault.domain.repository.SettingsRepository
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -47,6 +49,12 @@ class VaultRepositoryTest {
             val json = headersOf(HttpHeaders.ContentType, "application/json")
             when (request.url.encodedPath) {
                 "/api/v1/auth/login" -> respond("""{"token":"jwt","user":{"email":"a@b.c","name":"Jé"}}""", HttpStatusCode.OK, json)
+                "/api/v1/auth/refresh" ->
+                    if (request.headers[HttpHeaders.Authorization] == "Bearer jwt") {
+                        respond("""{"token":"jwt2","user":{"email":"a@b.c","name":"Jé"}}""", HttpStatusCode.OK, json)
+                    } else {
+                        respond("unauthorized", HttpStatusCode.Unauthorized)
+                    }
                 "/api/v1/backup" -> respond("""{"updated_at":"2026-11-14T10:00:00Z"}""", HttpStatusCode.OK, json)
                 "/api/v1/shares" ->
                     respond(
@@ -69,6 +77,18 @@ class VaultRepositoryTest {
             settings,
             "https://host",
         )
+
+    @Test
+    fun sessionIsRenewedThenEndsWithASignOut() =
+        runTest {
+            val settings = MemSettings()
+            val repo = repo(settings)
+            repo.login("a@b.c", "pw").getOrThrow()
+            repo.renewSession().getOrThrow()
+            assertEquals("jwt2", settings.get("account.token"))
+            assertIs<SessionExpiredException>(repo.renewSession().exceptionOrNull())
+            assertNull(repo.observeAccount().first())
+        }
 
     @Test
     fun loginKeepsTheSessionAndCallsAreAuthenticated() =

@@ -46,6 +46,11 @@ func TestPasswordResetStore_Postgres(t *testing.T) {
 	if err != nil || u.PasswordHash != "new" || u.Email != email {
 		t.Fatalf("consume: %+v, %v", u, err)
 	}
+	for since, want := range map[time.Time]bool{now.Add(-time.Hour): true, now.Add(time.Hour): false} {
+		if got, err := s.ResetSince(ctx, userID, since); err != nil || got != want {
+			t.Errorf("reset since %v: %v, %v; want %v", since, got, err, want)
+		}
+	}
 	// Used once, and the other pending link of the account stops working too.
 	for _, h := range []string{"a-" + userID, "b-" + userID, "unknown"} {
 		if _, err := s.ConsumeReset(ctx, h, "again"); !errors.Is(err, ErrResetInvalid) {

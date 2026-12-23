@@ -21,6 +21,12 @@ interface VaultRepository {
     /** Signs out (forgets the token). */
     suspend fun logout()
 
+    /**
+     * Extends the session. Fails with [com.thevault.domain.model.SessionExpiredException], and
+     * signs out, when it is over.
+     */
+    suspend fun renewSession(): Result<Unit>
+
     /** Uploads [content]; returns the backup time. */
     suspend fun upload(
         content: VaultContent,

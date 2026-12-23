@@ -8,10 +8,14 @@ import com.thevault.domain.model.BackupVersion
 import com.thevault.domain.model.ShareLink
 import com.thevault.domain.model.ShareScope
 import com.thevault.domain.usecase.AccountUseCase
+import com.thevault.domain.usecase.AutoBackupResult
+import com.thevault.domain.usecase.AutoBackupUseCase
 import com.thevault.domain.usecase.BackupVaultUseCase
 import com.thevault.domain.usecase.BackupVersionsUseCase
 import com.thevault.domain.usecase.EditShareUseCase
+import com.thevault.domain.usecase.ObserveSettingUseCase
 import com.thevault.domain.usecase.RestoreVaultUseCase
+import com.thevault.domain.usecase.SetSettingUseCase
 import com.thevault.domain.usecase.ShareLinksUseCase
 import com.thevault.domain.usecase.SignInUseCase
 import com.thevault.ui.component.counted
@@ -21,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -57,6 +62,8 @@ class CloudViewModel(
     private val shareLinks: ShareLinksUseCase,
     private val editShare: EditShareUseCase,
     private val source: VaultEntriesSource,
+    observeSetting: ObserveSettingUseCase,
+    private val setSetting: SetSettingUseCase,
 ) : ViewModel() {
     private val state = MutableStateFlow(CloudUiState())
 
@@ -65,6 +72,24 @@ class CloudViewModel(
 
     /** Signed-in account, null when signed out. */
     val account: StateFlow<Account?> = account().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Whether the daily backup is on. */
+    val autoBackup: StateFlow<Boolean> =
+        observeSetting(AutoBackupUseCase.KEY_ENABLED)
+            .map { it != AutoBackupUseCase.OFF }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** Whether the last automatic backup waits for a confirmation (far fewer items). */
+    val autoBackupBlocked: StateFlow<Boolean> =
+        observeSetting(AutoBackupUseCase.KEY_STATUS)
+            .map { it == AutoBackupResult.NEEDS_CONFIRMATION.name }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Turns the daily backup on or off. */
+    fun toggleAutoBackup() {
+        val next = if (autoBackup.value) AutoBackupUseCase.OFF else "1"
+        viewModelScope.launch { setSetting(AutoBackupUseCase.KEY_ENABLED, next) }
+    }
 
     /** Signs in. */
     fun login(
@@ -96,6 +121,7 @@ class CloudViewModel(
             upload(force)
                 .onFailure { e -> if (e is BackupShrinkException) state.update { it.copy(shrink = e) } }
                 .map {
+                    setSetting(AutoBackupUseCase.KEY_STATUS, AutoBackupResult.SAVED.name)
                     loadVersions()
                     "Sauvegarde envoyée."
                 }
