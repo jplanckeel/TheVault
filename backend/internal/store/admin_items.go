@@ -157,7 +157,7 @@ func (s *PostgresItemStore) Merge(ctx context.Context, sourceID, targetID string
 
 // OwnerCounts returns item_id -> number of users having it in a collection or wishlist.
 func (s *PostgresItemStore) OwnerCounts(ctx context.Context) (map[string]int, error) {
-	rows, err := s.pool.Query(ctx, `SELECT item_id, COUNT(*) FROM user_collections GROUP BY item_id`)
+	rows, err := s.pool.Query(ctx, `SELECT item_id, COUNT(*) FROM (`+userVaultItems+`) v GROUP BY item_id`)
 	if err != nil {
 		return nil, fmt.Errorf("owner counts: %w", err)
 	}

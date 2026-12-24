@@ -14,6 +14,16 @@ export interface IGDBSearchResult {
 
 const BASE = '/api/v1'
 
+/** Failed API call, with its HTTP status. */
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
 /** Session token; admin routes use the same token, the backend checks the role. */
 function authHeaders(): Record<string, string> {
   const token = localStorage.getItem('token')
@@ -29,7 +39,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   })
   if (!res.ok) {
     const detail = await res.text().catch(() => '')
-    throw new Error(`${method} ${path}: ${res.status}${detail ? ` — ${detail.trim()}` : ''}`)
+    throw new ApiError(res.status, `${method} ${path}: ${res.status}${detail ? ` — ${detail.trim()}` : ''}`)
   }
   const text = res.status === 204 ? '' : await res.text()
   return (text ? JSON.parse(text) : undefined) as T
