@@ -23,7 +23,7 @@ android {
     defaultConfig {
         applicationId = "com.thevault.app"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         // Every build gets a higher code: VERSION_CODE in CI releases, else the commit count.
         versionCode =
             providers
@@ -40,8 +40,21 @@ android {
         }
     }
 
+    // Upload key of the store, given by the environment (never committed). Without it the release
+    // build stays unsigned.
+    val keystore = providers.environmentVariable("ANDROID_KEYSTORE").orNull
+    if (keystore != null) {
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(keystore)
+            storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
+            keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+            keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
+        }
+    }
+
     buildTypes {
         getByName("release") {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
