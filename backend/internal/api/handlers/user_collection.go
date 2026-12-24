@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -40,7 +41,12 @@ func (h *UserCollectionHandler) AddItem(w http.ResponseWriter, r *http.Request) 
 func (h *UserCollectionHandler) RemoveItem(w http.ResponseWriter, r *http.Request) {
 	userID := r.Context().Value(UserIDKey).(string)
 	itemID := chi.URLParam(r, "itemId")
-	if err := h.collections.Remove(r.Context(), userID, itemID); err != nil {
+	err := h.collections.Remove(r.Context(), userID, itemID)
+	if errors.Is(err, store.ErrInBackup) {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}

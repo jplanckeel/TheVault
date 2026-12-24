@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { api } from '../api'
+import { api, ApiError } from '../api'
 import { useAuth } from '../AuthContext'
 import type { Item, PriceSnapshot } from '../types'
 import { Button, Chip, CollectionCard, EmptyState, GameCover, PageHeader, PlatformBadge, Section, Skeleton, SourceBadge, useToast } from '../components/ui'
@@ -68,7 +68,9 @@ export default function ItemDetailPage() {
       setOwnership(next)
       toast.push(message, 'success')
     } catch (e) {
-      toast.push(`Erreur : ${String(e)}`, 'error')
+      // 409: the item comes from the phone backup, which is the reference for it.
+      const fromApp = next === 'none' && e instanceof ApiError && e.status === 409
+      toast.push(fromApp ? "Cet objet vient de l'app mobile : retire-le depuis l'app" : `Erreur : ${String(e)}`, 'error')
     } finally {
       setBusy(false)
     }
