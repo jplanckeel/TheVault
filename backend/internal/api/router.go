@@ -120,6 +120,7 @@ func NewRouter(
 				r.Use(UserAuthMiddleware)
 				r.Get("/auth/me", uah.Me)
 				r.With(authLimit.Middleware).Post("/auth/refresh", uah.Refresh)
+				r.With(authLimit.Middleware).Post("/auth/delete-account", uah.DeleteAccount)
 				r.Post("/collection", uch.AddItem)
 				r.Delete("/collection/{itemId}", uch.RemoveItem)
 				r.Get("/collection", uch.ListCollection)

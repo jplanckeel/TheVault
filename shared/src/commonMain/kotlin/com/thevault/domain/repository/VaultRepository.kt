@@ -27,6 +27,9 @@ interface VaultRepository {
      */
     suspend fun renewSession(): Result<Unit>
 
+    /** Erases the account on the server, then signs out. The items of the device are kept. */
+    suspend fun deleteAccount(password: String): Result<Unit>
+
     /** Uploads [content]; returns the backup time. */
     suspend fun upload(
         content: VaultContent,

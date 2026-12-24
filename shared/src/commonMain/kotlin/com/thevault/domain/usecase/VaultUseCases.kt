@@ -47,6 +47,18 @@ class SignInUseCase(
 }
 
 /**
+ * Erases the account on the server.
+ *
+ * @param repository Vault repository.
+ */
+class DeleteAccountUseCase(
+    private val repository: VaultRepository,
+) {
+    /** Erases the account after checking [password]; the items of the device are kept. */
+    suspend operator fun invoke(password: String): Result<Unit> = repository.deleteAccount(password)
+}
+
+/**
  * Uploads the whole collection to the account.
  *
  * @param games Games.

@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -34,6 +35,9 @@ type UserStore interface {
 	GetByID(ctx context.Context, id string) (User, error)
 	// PromoteAdmins grants the admin role to the given e-mails (bootstrap from ADMIN_EMAILS).
 	PromoteAdmins(ctx context.Context, emails []string) (int64, error)
+	// Delete erases the account with its backups, share links and collection, and its
+	// identity in the audit logs. ErrNotFound when there is no such account.
+	Delete(ctx context.Context, id string) error
 }
 
 // PostgresUserStore implements UserStore.
@@ -90,4 +94,39 @@ func (s *PostgresUserStore) PromoteAdmins(ctx context.Context, emails []string) 
 		return 0, err
 	}
 	return tag.RowsAffected(), nil
+}
+
+// deletedActor replaces the user ID or e-mail of an erased account in the audit logs.
+const deletedActor = "deleted-account"
+
+// Delete relies on ON DELETE CASCADE for the tables that reference users; the audit logs keep
+// a plain ID or e-mail, which is anonymised.
+func (s *PostgresUserStore) Delete(ctx context.Context, id string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var email string
+	err = tx.QueryRow(ctx, `DELETE FROM users WHERE id = $1 RETURNING email`, id).Scan(&email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("delete user: %w", err)
+	}
+	for _, q := range []string{
+		`UPDATE sync_events SET actor = $3 WHERE actor IN ($1, $2)`,
+		`UPDATE scrape_jobs SET triggered_by = $3 WHERE triggered_by IN ($1, $2)`,
+		`UPDATE item_tombstones SET deleted_by = $3 WHERE deleted_by IN ($1, $2)`,
+	} {
+		if _, err := tx.Exec(ctx, q, id, email, deletedActor); err != nil {
+			return fmt.Errorf("anonymise logs: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit: %w", err)
+	}
+	return nil
 }

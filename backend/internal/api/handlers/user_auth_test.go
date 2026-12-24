@@ -42,6 +42,16 @@ func (m *memUsers) GetByID(_ context.Context, id string) (store.User, error) {
 	return store.User{}, errors.New("no rows")
 }
 
+func (m *memUsers) Delete(_ context.Context, id string) error {
+	for i, u := range m.users {
+		if u.ID == id {
+			m.users = append(m.users[:i], m.users[i+1:]...)
+			return nil
+		}
+	}
+	return store.ErrNotFound
+}
+
 func (m *memUsers) PromoteAdmins(_ context.Context, emails []string) (int64, error) {
 	var n int64
 	for i, u := range m.users {

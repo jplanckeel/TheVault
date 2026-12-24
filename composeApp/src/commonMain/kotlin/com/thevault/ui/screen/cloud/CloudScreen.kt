@@ -132,7 +132,7 @@ private fun LoginPanel(viewModel: CloudViewModel) {
 }
 
 @Composable
-private fun PasswordField(
+internal fun PasswordField(
     value: String,
     onChange: (String) -> Unit,
 ) {
@@ -192,6 +192,7 @@ private fun SignedIn(
     }
     state.shrink?.let { ShrinkConfirmDialog(it, viewModel::confirmShrink, viewModel::dismissShrink) }
     SharePanel(state, viewModel, shareText)
+    DeleteAccountPanel(enabled = !state.busy, onDelete = viewModel::deleteAccount)
 }
 
 @Composable
