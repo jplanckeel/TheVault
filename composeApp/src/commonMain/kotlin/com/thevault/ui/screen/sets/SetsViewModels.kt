@@ -16,6 +16,7 @@ import com.thevault.domain.usecase.SaveSetUseCase
 import com.thevault.domain.usecase.SearchRemoteGamesUseCase
 import com.thevault.ui.screen.collection.ItemKind
 import com.thevault.ui.screen.collection.VaultEntriesSource
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.uuid.ExperimentalUuidApi
@@ -37,6 +39,7 @@ class SetsViewModel(
     /** Every list with its completion, null while loading. */
     val completions: StateFlow<List<SetCompletion>?> =
         combine(observeSets(), source.entries()) { sets, entries -> completions(sets, entries) }
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     private val entries = source.entries()
@@ -115,6 +118,7 @@ class SetDetailViewModel(
             observeSets(),
             source.entries(),
         ) { id, sets, entries -> completions(sets.filter { it.id == id }, entries).firstOrNull() }
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     /** Shows the list [id]. */

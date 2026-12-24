@@ -41,9 +41,6 @@
     <ID>ClassOrdering:GameyeFormat.kt$GameyeFormat$private const val VERY_GOOD = 0.75</ID>
     <ID>ClassOrdering:MainActivity.kt$MainActivity$private fun applySystemBars(dark: Boolean)</ID>
     <ID>ClassOrdering:Mappers.kt$CopyColumns.Companion$private val Boolean.bit: Long get() = if (this) 1L else 0L</ID>
-    <ID>ClassOrdering:PlatformGamesViewModel.kt$PlatformGamesViewModel$/** Observable UI state. */ val uiState: StateFlow&lt;PlatformGamesUiState&gt; = combine(source.entries(), filters, ownership) { all, f, o -&gt; buildPlatformState(all, f, o) } .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PlatformGamesUiState(isLoading = true))</ID>
-    <ID>ClassOrdering:PlatformGamesViewModel.kt$PlatformGamesViewModel$private val filters = MutableStateFlow(GameFilters())</ID>
-    <ID>ClassOrdering:PlatformGamesViewModel.kt$PlatformGamesViewModel$private val ownership = MutableStateFlow(Ownership.Owned)</ID>
     <ID>ComplexCondition:CsvUtils.kt$CsvUtils$field.contains(",") || field.contains("\"") || field.contains("\n") || field.contains("\r")</ID>
     <ID>CyclomaticComplexMethod:CsvUtils.kt$CsvUtils$fun parseCsv(csvString: String): List&lt;List&lt;String&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:IgdbPlatformCatalog.kt$IgdbPlatformCatalog$fun find(platformName: String): PlatformInfo?</ID>

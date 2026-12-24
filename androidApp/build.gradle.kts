@@ -48,6 +48,14 @@ android {
                 "proguard-rules.pro",
             )
         }
+        // Release code (R8, not debuggable) signed with the debug key: installable to feel and
+        // measure real smoothness. Compose in a debug build is several times slower.
+        create("profile") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isProfileable = true
+        }
     }
 
     compileOptions {

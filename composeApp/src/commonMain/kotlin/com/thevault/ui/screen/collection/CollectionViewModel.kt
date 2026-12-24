@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thevault.domain.model.ItemStatus
 import com.thevault.ui.component.Manufacturer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
@@ -114,6 +116,7 @@ class CollectionViewModel(
     /** Observable UI state. */
     val uiState: StateFlow<CollectionUiState> =
         combine(source.entries(), filters) { all, f -> buildCollectionState(all.owned(), f, all.filter { it.status == ItemStatus.SOLD }) }
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), CollectionUiState(isLoading = true))
 
     /** Downloads the covers, sheets and quotes from the backend (pull to refresh). */

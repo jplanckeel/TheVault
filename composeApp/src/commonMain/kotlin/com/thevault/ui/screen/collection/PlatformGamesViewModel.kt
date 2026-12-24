@@ -8,10 +8,12 @@ import com.thevault.ui.component.FormatGroup
 import com.thevault.ui.component.Manufacturer
 import com.thevault.ui.component.formatGroup
 import com.thevault.ui.component.manufacturerOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -69,6 +71,15 @@ class PlatformGamesViewModel(
     /** Identifiers selected for a bulk edit (empty outside of selection mode). */
     val selection = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
 
+    private val filters = MutableStateFlow(GameFilters())
+    private val ownership = MutableStateFlow(Ownership.Owned)
+
+    /** Observable UI state. */
+    val uiState: StateFlow<PlatformGamesUiState> =
+        combine(source.entries(), filters, ownership) { all, f, o -> buildPlatformState(all, f, o) }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PlatformGamesUiState(isLoading = true))
+
     /** Downloads the covers, sheets and quotes from the backend (pull to refresh). */
     fun onRefresh() = refresher.refresh()
 
@@ -88,14 +99,6 @@ class PlatformGamesViewModel(
             clearSelection()
         }
     }
-
-    private val filters = MutableStateFlow(GameFilters())
-    private val ownership = MutableStateFlow(Ownership.Owned)
-
-    /** Observable UI state. */
-    val uiState: StateFlow<PlatformGamesUiState> =
-        combine(source.entries(), filters, ownership) { all, f, o -> buildPlatformState(all, f, o) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PlatformGamesUiState(isLoading = true))
 
     /** Shows the games of [platform] (null = every platform). */
     fun onPlatformSelected(platform: String?) = filters.update { GameFilters(platform = platform, sort = it.sort) }

@@ -24,7 +24,7 @@ import org.koin.dsl.module
  */
 val commonModule =
     module {
-        factory { VaultEntriesSource(get(), get(), get(), get(), get(), get()) }
+        single { VaultEntriesSource(get(), get(), get(), get(), get(), get()) }
         factory {
             com.thevault.ui.screen.collection
                 .ItemPhotos(get(), get(), get())

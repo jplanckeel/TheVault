@@ -12,11 +12,13 @@ import com.thevault.domain.usecase.SyncScheduler
 import com.thevault.ui.screen.collection.ValueSource
 import com.thevault.ui.screen.collection.VaultEntriesSource
 import com.thevault.ui.screen.collection.owned
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -109,7 +111,7 @@ class SettingsViewModel(
                         none = owned.count { it.valueSource == ValueSource.None },
                     ),
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
+        }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
 
     /** Pushes the pending items, then downloads the catalogue sheets and the eBay quotes. */
     fun syncNow() {

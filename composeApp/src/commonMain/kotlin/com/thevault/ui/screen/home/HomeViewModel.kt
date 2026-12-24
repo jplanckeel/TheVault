@@ -13,10 +13,12 @@ import com.thevault.ui.screen.collection.positions
 import com.thevault.ui.screen.collection.window
 import com.thevault.ui.screen.report.QuoteReport
 import com.thevault.ui.screen.report.buildQuoteReport
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -69,6 +71,7 @@ class HomeViewModel(
         }.combine(
             combine(source.entries(), observeSnapshots()) { e, s -> buildQuoteReport(e, s) },
         ) { state, report -> state.copy(report = report) }
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
 
     /** Selects the chart period. */

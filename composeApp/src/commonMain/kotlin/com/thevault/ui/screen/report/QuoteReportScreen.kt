@@ -32,9 +32,11 @@ import com.thevault.ui.component.formatLongDate
 import com.thevault.ui.component.shortPlatformName
 import com.thevault.ui.screen.collection.CollectionEntry
 import com.thevault.ui.screen.collection.VaultEntriesSource
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.abs
@@ -47,6 +49,7 @@ class QuoteReportViewModel(
     /** Report of the last refresh, null before the second one. */
     val report: StateFlow<QuoteReport?> =
         combine(source.entries(), observeSnapshots()) { entries, snaps -> buildQuoteReport(entries, snaps) }
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     private companion object {

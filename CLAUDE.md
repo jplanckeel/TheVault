@@ -26,6 +26,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 # Build debug APK (androidApp/build/outputs/apk/debug/)
 ./gradlew :androidApp:assembleDebug
+
+# Optimized APK to use the app or judge smoothness: release code (R8, not debuggable)
+# signed with the debug key — Compose in a debug build is several times slower
+./gradlew :androidApp:installProfile
 ```
 
 ## Monorepo layout

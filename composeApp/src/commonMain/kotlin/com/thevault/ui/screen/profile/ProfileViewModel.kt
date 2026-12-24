@@ -2,11 +2,14 @@ package com.thevault.ui.screen.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thevault.ui.screen.collection.CollectionEntry
 import com.thevault.ui.screen.collection.ItemKind
 import com.thevault.ui.screen.collection.VaultEntriesSource
 import com.thevault.ui.screen.collection.owned
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -35,31 +38,35 @@ class ProfileViewModel(
     val uiState: StateFlow<ProfileUiState?> =
         source
             .entries()
-            .map { all ->
-                val owned = all.owned()
-                val progress = achievementProgress(all)
-                ProfileUiState(
-                    level = levelOf(totalXp(owned.size, progress)),
-                    items = owned.size,
-                    platforms =
-                        owned
-                            .filter { it.kind == ItemKind.Game }
-                            .map { it.platform }
-                            .filter { it.isNotBlank() }
-                            .distinct()
-                            .size,
-                    achievements =
-                        progress.sortedWith(
-                            compareByDescending<AchievementProgress> { it.unlocked }.thenByDescending {
-                                it.progress.toDouble() /
-                                    it.def.target
-                            },
-                        ),
-                    unlocked = progress.count { it.unlocked },
-                )
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+            .map(::profileState)
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
     }
+}
+
+private fun profileState(all: List<CollectionEntry>): ProfileUiState {
+    val owned = all.owned()
+    val progress = achievementProgress(all)
+    return ProfileUiState(
+        level = levelOf(totalXp(owned.size, progress)),
+        items = owned.size,
+        platforms =
+            owned
+                .filter { it.kind == ItemKind.Game }
+                .map { it.platform }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .size,
+        achievements =
+            progress.sortedWith(
+                compareByDescending<AchievementProgress> { it.unlocked }.thenByDescending {
+                    it.progress.toDouble() /
+                        it.def.target
+                },
+            ),
+        unlocked = progress.count { it.unlocked },
+    )
 }
