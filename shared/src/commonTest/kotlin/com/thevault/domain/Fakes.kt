@@ -165,6 +165,8 @@ class FakeVault : VaultRepository {
 
     override suspend fun renewSession() = renewal
 
+    override suspend fun deleteAccount(password: String) = Result.success(Unit)
+
     override suspend fun upload(
         content: VaultContent,
         force: Boolean,

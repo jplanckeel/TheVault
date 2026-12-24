@@ -28,6 +28,16 @@ thevault.api.key=<API_KEY du backend>
 thevault.api.baseUrl=http://10.0.2.2:8080/api/v1
 ```
 
+### Version pour le Play Store
+
+Le bundle est signé avec la clé d'envoi décrite par ces variables d'environnement (sans elles, il est produit non signé). La clé et ses mots de passe ne se versionnent jamais ; garde-en une copie hors du dépôt.
+
+```bash
+export ANDROID_KEYSTORE=/chemin/vers/upload.keystore ANDROID_KEY_ALIAS=upload
+export ANDROID_KEYSTORE_PASSWORD=… ANDROID_KEY_PASSWORD=…
+VERSION_NAME=1.0.0 ./gradlew :androidApp:bundleRelease   # androidApp/build/outputs/bundle/release/
+```
+
 ## Back-office (admin)
 
 Le back-office est dans l'app web, section **Back-office** de la sidebar (visible uniquement des admins) :

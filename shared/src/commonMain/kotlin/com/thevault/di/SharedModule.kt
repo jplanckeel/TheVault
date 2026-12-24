@@ -206,6 +206,10 @@ val sharedModule =
         }
         factory {
             com.thevault.domain.usecase
+                .DeleteAccountUseCase(get())
+        }
+        factory {
+            com.thevault.domain.usecase
                 .AutoBackupUseCase(get(), get(), get())
         }
         factory {

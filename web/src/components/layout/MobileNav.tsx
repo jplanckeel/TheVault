@@ -38,6 +38,12 @@ export function MobileTopBar() {
             )}
             <ThemePicker />
             {user && (
+              <Link to="/account" className="tv-btn tv-btn-sm tv-btn-ghost self-start">
+                <MaterialIcon name="person" size={18} />
+                Mon compte
+              </Link>
+            )}
+            {user && (
               <button type="button" onClick={logout} className="tv-btn tv-btn-sm tv-btn-ghost self-start">
                 <MaterialIcon name="logout" size={18} />
                 Se déconnecter ({user.email})

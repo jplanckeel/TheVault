@@ -16,6 +16,16 @@ data class LoginRequestDto(
 )
 
 /**
+ * Body of POST /auth/delete-account.
+ *
+ * @property password Password, asked again.
+ */
+@Serializable
+data class DeleteAccountRequestDto(
+    val password: String,
+)
+
+/**
  * Answer of POST /auth/login.
  *
  * @property token JWT.

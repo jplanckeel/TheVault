@@ -58,6 +58,13 @@ class VaultRepositoryImpl(
             if (settings.get(KEY_TOKEN) == token) settings.set(KEY_TOKEN, fresh)
         }
 
+    override suspend fun deleteAccount(password: String): Result<Unit> =
+        authenticated { token -> remote.deleteAccount(token, password) }.onSuccess {
+            logout()
+            settings.set(KEY_EMAIL, "")
+            settings.set(KEY_NAME, "")
+        }
+
     override suspend fun logout() {
         settings.set(KEY_TOKEN, "")
     }

@@ -6,12 +6,14 @@ import com.thevault.domain.model.SessionExpiredException
 import com.thevault.domain.model.ShareScope
 import com.thevault.domain.model.VaultContent
 import com.thevault.domain.repository.SettingsRepository
+import com.thevault.domain.usecase.DeleteAccountUseCase
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +57,8 @@ class VaultRepositoryTest {
                     } else {
                         respond("unauthorized", HttpStatusCode.Unauthorized)
                     }
+                "/api/v1/auth/delete-account" ->
+                    respond("", if ("bon" in (request.body as TextContent).text) HttpStatusCode.NoContent else HttpStatusCode.Forbidden)
                 "/api/v1/backup" -> respond("""{"updated_at":"2026-11-14T10:00:00Z"}""", HttpStatusCode.OK, json)
                 "/api/v1/shares" ->
                     respond(
@@ -88,6 +92,19 @@ class VaultRepositoryTest {
             assertEquals("jwt2", settings.get("account.token"))
             assertIs<SessionExpiredException>(repo.renewSession().exceptionOrNull())
             assertNull(repo.observeAccount().first())
+        }
+
+    @Test
+    fun deletingTheAccountNeedsThePasswordAndSignsOut() =
+        runTest {
+            val settings = MemSettings()
+            val repo = repo(settings)
+            repo.login("a@b.c", "pw").getOrThrow()
+            assertEquals("mot de passe incorrect", repo.deleteAccount("faux").exceptionOrNull()?.message)
+            assertEquals("a@b.c", repo.observeAccount().first()?.email)
+            DeleteAccountUseCase(repo)("bon").getOrThrow()
+            assertNull(repo.observeAccount().first())
+            assertEquals("", settings.get("account.email"))
         }
 
     @Test

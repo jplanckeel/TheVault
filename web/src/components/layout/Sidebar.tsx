@@ -53,10 +53,10 @@ export default function Sidebar() {
           <span className="h-10 w-10 rounded-md bg-lavender text-on-lavender flex items-center justify-center font-display font-extrabold" aria-hidden="true">
             {name.charAt(0).toUpperCase()}
           </span>
-          <span className="flex-1 min-w-0">
+          <Link to="/account" className="flex-1 min-w-0" title="Mon compte">
             <span className="block text-[14px] font-semibold truncate">{name}</span>
             <span className="block tv-serial truncate">{isAdmin ? 'ADMIN · ' : ''}{user.email}</span>
-          </span>
+          </Link>
           <button type="button" onClick={logout} className="tv-iconbtn tv-iconbtn-sm tv-iconbtn-ghost" aria-label="Se déconnecter" title="Se déconnecter">
             <MaterialIcon name="logout" size={20} />
           </button>

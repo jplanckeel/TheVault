@@ -8,6 +8,7 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.keystore
+*.jks
 
 # Gradle wrapper (keep the jar)
 !gradle/wrapper/gradle-wrapper.jar

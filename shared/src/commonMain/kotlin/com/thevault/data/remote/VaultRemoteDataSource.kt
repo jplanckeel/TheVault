@@ -3,6 +3,7 @@ package com.thevault.data.remote
 import com.thevault.data.remote.dto.BackupConflictDto
 import com.thevault.data.remote.dto.BackupSavedDto
 import com.thevault.data.remote.dto.BackupVersionDto
+import com.thevault.data.remote.dto.DeleteAccountRequestDto
 import com.thevault.data.remote.dto.LoginRequestDto
 import com.thevault.data.remote.dto.LoginResponseDto
 import com.thevault.data.remote.dto.ShareDto
@@ -36,6 +37,12 @@ interface VaultRemoteDataSource {
 
     /** Swaps a valid [token] for a fresh one. */
     suspend fun refresh(token: String): LoginResponseDto
+
+    /** Erases the account and everything the server keeps for it. */
+    suspend fun deleteAccount(
+        token: String,
+        password: String,
+    )
 
     /**
      * Stores the backup of the signed-in account.
@@ -101,6 +108,25 @@ class TheVaultBoVaultDataSource(
             }.body()
 
     override suspend fun refresh(token: String): LoginResponseDto = httpClient.post("$baseUrl/auth/refresh") { json(token) }.body()
+
+    override suspend fun deleteAccount(
+        token: String,
+        password: String,
+    ) {
+        val response =
+            httpClient.post("$baseUrl/auth/delete-account") {
+                json(token)
+                expectSuccess = false
+                setBody(DeleteAccountRequestDto(password))
+            }
+        when {
+            response.status.isSuccess() -> Unit
+            response.status == HttpStatusCode.Unauthorized -> throw SessionExpiredException()
+            response.status == HttpStatusCode.Forbidden -> error("mot de passe incorrect")
+            response.status == HttpStatusCode.Conflict -> error("un compte administrateur ne peut pas être supprimé")
+            else -> error("suppression refusée (${response.status.value})")
+        }
+    }
 
     override suspend fun putBackup(
         token: String,

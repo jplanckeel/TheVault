@@ -14,6 +14,7 @@ const SharePage = lazy(() => import('./pages/SharePage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const CollectionPage = lazy(() => import('./pages/CollectionPage'))
 const WishlistPage = lazy(() => import('./pages/WishlistPage'))
+const AccountPage = lazy(() => import('./pages/AccountPage'))
 const AddItemPage = lazy(() => import('./pages/AddItemPage'))
 import { EmptyState } from './components/ui'
 
@@ -63,6 +64,7 @@ export default function App() {
               <Route path="collection" element={<RequireAuth><CollectionPage /></RequireAuth>} />
               <Route path="wishlist" element={<RequireAuth><WishlistPage /></RequireAuth>} />
               <Route path="add" element={<RequireAuth><AddItemPage /></RequireAuth>} />
+              <Route path="account" element={<RequireAuth><AccountPage /></RequireAuth>} />
               <Route path="catalogue" element={<CataloguePage />} />
               <Route path="games" element={<Navigate to="/catalogue?type=game" replace />} />
               <Route path="consoles" element={<Navigate to="/catalogue?type=console" replace />} />

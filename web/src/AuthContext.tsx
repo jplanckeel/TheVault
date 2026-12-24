@@ -17,6 +17,8 @@ interface AuthContextType {
   register: (email: string, password: string, name: string) => Promise<string | null>
   /** Sets a new password from a reset link and signs in; null on success, else the message. */
   resetPassword: (token: string, password: string) => Promise<string | null>
+  /** Erases the account; null on success, else the message. */
+  deleteAccount: (password: string) => Promise<string | null>
   logout: () => void
 }
 
@@ -27,6 +29,7 @@ const AuthContext = createContext<AuthContextType>({
   login: async () => null,
   register: async () => null,
   resetPassword: async () => null,
+  deleteAccount: async () => null,
   logout: () => {},
 })
 
@@ -139,8 +142,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return loginError(res.status, null)
   }
 
+  async function deleteAccount(password: string): Promise<string | null> {
+    let res: Response
+    try {
+      res = await fetch('/api/v1/auth/delete-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ password }),
+      })
+    } catch {
+      return 'Serveur injoignable : vérifie ta connexion.'
+    }
+    if (res.ok) {
+      logout()
+      return null
+    }
+    if (res.status === 401) return 'Ta session a expiré : reconnecte-toi, puis recommence.'
+    if (res.status === 403) return 'Mot de passe incorrect.'
+    if (res.status === 409) return 'Un compte administrateur ne peut pas être supprimé.'
+    if (res.status === 429) return 'Trop de tentatives. Réessaie dans une minute.'
+    return `Le compte n'a pas pu être supprimé (erreur ${res.status}). Réessaie plus tard.`
+  }
+
   return (
-    <AuthContext.Provider value={{ user, token, isAdmin: user?.is_admin === true, login, register, resetPassword, logout }}>
+    <AuthContext.Provider value={{ user, token, isAdmin: user?.is_admin === true, login, register, resetPassword, deleteAccount, logout }}>
       {children}
     </AuthContext.Provider>
   )

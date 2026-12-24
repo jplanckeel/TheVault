@@ -29,6 +29,7 @@ func (f fakeUsers) GetByID(_ context.Context, id string) (store.User, error) {
 	return store.User{}, store.ErrNotFound
 }
 func (f fakeUsers) PromoteAdmins(context.Context, []string) (int64, error) { return 0, nil }
+func (f fakeUsers) Delete(context.Context, string) error                   { return nil }
 
 func tokenFor(t *testing.T, sub string) string {
 	t.Helper()

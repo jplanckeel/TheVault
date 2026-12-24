@@ -12,6 +12,7 @@ import com.thevault.domain.usecase.AutoBackupResult
 import com.thevault.domain.usecase.AutoBackupUseCase
 import com.thevault.domain.usecase.BackupVaultUseCase
 import com.thevault.domain.usecase.BackupVersionsUseCase
+import com.thevault.domain.usecase.DeleteAccountUseCase
 import com.thevault.domain.usecase.EditShareUseCase
 import com.thevault.domain.usecase.ObserveSettingUseCase
 import com.thevault.domain.usecase.RestoreVaultUseCase
@@ -56,6 +57,7 @@ data class CloudUiState(
 class CloudViewModel(
     account: AccountUseCase,
     private val signIn: SignInUseCase,
+    private val deleteAccount: DeleteAccountUseCase,
     private val backup: BackupVaultUseCase,
     private val restore: RestoreVaultUseCase,
     private val backupVersions: BackupVersionsUseCase,
@@ -111,6 +113,15 @@ class CloudViewModel(
             state.value = CloudUiState(message = "Déconnecté.")
         }
     }
+
+    /** Erases the account on the server; the collection stays on the phone. */
+    fun deleteAccount(password: String) =
+        run("Suppression du compte…") {
+            deleteAccount.invoke(password).map {
+                state.update { it.copy(links = emptyList(), versions = emptyList()) }
+                "Compte supprimé. Ta collection reste sur ce téléphone."
+            }
+        }
 
     /**
      * Uploads the whole collection. A backup losing more than half of the saved items is
